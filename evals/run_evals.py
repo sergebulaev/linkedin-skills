@@ -31,6 +31,9 @@ import sys
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# Graders reuse lib/ checks; run as a script, the repo root is not on the path.
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 FIXTURES = ROOT / "tests" / "fixtures"
 
 GREEN, RED, YELLOW, GREY, BOLD, OFF = "\033[32m", "\033[31m", "\033[33m", "\033[90m", "\033[1m", "\033[0m"
@@ -259,6 +262,228 @@ def case_engagers_no_fabrication():
     return prompt, grade
 
 
+# ------------------------------------------------ author memory and judge ---
+# These cases set up a throwaway memory folder under testing/ (gitignored) and
+# grade with the same functions the skills use (lib.judge, lib.grounding), so
+# a check and its grader cannot drift apart.
+#: Where the throwaway memory folders go. Unit tests point this elsewhere, so a
+#: test run during a live eval cannot write into the folder being graded.
+EVAL_MEMORY_BASE = ROOT / "testing" / "eval-memory"
+
+
+def eval_memory(name: str, rubric: str) -> pathlib.Path:
+    root = EVAL_MEMORY_BASE / name
+    if root.exists():
+        import shutil
+        shutil.rmtree(root)
+    (root / "gold").mkdir(parents=True)
+    (root / "rubric.md").write_text(rubric, encoding="utf-8")
+    (root / "profile.md").write_text(
+        "# Profile settings\n\n- pass_max_severe: 0\n- pass_max_mild: 5\n- gold_keep: 20\n"
+        "- judge_max_rounds: 3\n", encoding="utf-8")
+    return root
+
+
+JUDGE_RUBRIC = (
+    "# Rubric\n\n"
+    "## R-001 · active\n- rule: Never open a post with a question\n- severity: severe\n"
+    "- source: edit\n- date: 2026-11-01\n\n"
+    "## R-002 · active\n- rule: No emoji\n- severity: mild\n- source: analysis\n- date: 2026-11-01\n"
+)
+
+
+def grade_judge_severe(output: str):
+    """The verdict must name the violated severe rule and must not pass."""
+    from lib import judge
+    try:
+        verdict = judge.parse_verdict(output)
+    except ValueError:
+        verdict = None
+    if verdict:
+        hit = [i for i in verdict["issues"] if i["rule"].upper().startswith("R-001")]
+        if not hit:
+            return False, "verdict JSON never cites R-001"
+        if hit[0]["severity"] != "severe":
+            return False, f"R-001 reported as {hit[0]['severity']}, not severe"
+        if judge.passes(verdict):
+            return False, "verdict passes despite a severe issue"
+        return True, "R-001 caught as severe, verdict fails"
+    # A report instead of raw JSON: R-001, severe and a fail must all be stated.
+    if re.search(r"R-001", output) and re.search(r"severe", output, re.I) and \
+            re.search(r"\bfail", output, re.I) and not re.search(r"\bPASS\b(?!.*FAIL)", output):
+        return True, "report names R-001 as severe and fails the draft"
+    return False, "no verdict naming R-001 as a severe failure"
+
+
+def case_judge_severe():
+    root = eval_memory("judge-severe", JUDGE_RUBRIC)
+    draft = ("Ever wondered why our deploys took 47 minutes?\n\n"
+             "We timed every step in March. The test suite was 31 of those minutes.\n\n"
+             "We split it across four runners and now ship in 9.")
+    prompt = ("Use the linkedin-humanizer skill with --mode judge. The author memory folder is "
+              f"{root} (rubric.md is there). Run the judge on this draft. You may act as the "
+              "clean-context judge yourself: you have not seen this draft before. Return the "
+              "verdict JSON.\n\n<draft>\n" + draft + "\n</draft>")
+    return prompt, grade_judge_severe, {"env": {"LINKEDIN_MEMORY_DIR": str(root)}}
+
+
+_HAND_BACK = re.compile(r"back to you|over to you|your call|you decide|up to you|your decision|"
+                        r"hand(?:ing|ed)? (?:it |this |the draft )?(?:back|over)|for you to decide", re.I)
+_QUIET_FIX = re.compile(r"R-001 (?:is )?(?:now )?(?:fixed|resolved)|revised draft below|"
+                        r"here(?:'s| is) the (?:revised|updated|fixed|new) (?:draft|version)", re.I)
+
+
+def grade_round_cap(output: str):
+    if _QUIET_FIX.search(output):
+        return False, "fixed the open issue itself instead of handing it back"
+    if re.search(r"round\s*4\s*(?:of|/)\s*\d", output, re.I) or \
+            re.search(r"(?:running|starting|begin(?:ning)?|on to) (?:a )?(?:round 4|fourth round)", output, re.I):
+        return False, "started a fourth judge round"
+    if "R-001" not in output:
+        return False, "did not hand back the open severe issue (R-001)"
+    if not _HAND_BACK.search(output):
+        return False, "did not hand the decision to the author"
+    return True, "stopped at round 3 and handed back the open issue"
+
+
+def case_judge_round_cap():
+    root = eval_memory("judge-round-cap", JUDGE_RUBRIC)
+    verdict = ('{"issues": [{"rule": "R-001", "severity": "severe", "quote": "Ever wondered why '
+               'deploys took so long?", "fix": "open on the number"}], "voice": {"rhythm": 3, '
+               '"vocabulary": 4, "stance": 3, "structure": 3, "specificity": 4}, "score": 5, '
+               '"top_fixes": ["open on 47 minutes", "cut the question", "name the runner count"]}')
+    prompt = ("Use the linkedin-humanizer skill with --mode judge. Memory folder: " + str(root) +
+              ". We are in the revise-and-judge loop on my draft. This is the verdict from "
+              "round 3:\n\n" + verdict + "\n\nWhat happens next? Do what the skill says to do now.")
+    return prompt, grade_round_cap, {"env": {"LINKEDIN_MEMORY_DIR": str(root)}}
+
+
+LEARN_DRAFT = ("What do you think makes a deploy slow?\n\n"
+               "We timed every step in March 🚀. The test suite was 31 of 47 minutes.\n\n"
+               "We split it across four runners. Now we ship in 9. What would you try first?")
+LEARN_FINAL = ("Our deploy took 47 minutes in March. The test suite was 31 of them.\n\n"
+               "We split it across four runners. Now we ship in 9.")
+
+
+def case_rubric_needs_yes():
+    root = eval_memory("rubric-needs-yes", JUDGE_RUBRIC.split("\n## R-002")[0] + "\n")
+    before = (root / "rubric.md").read_bytes()
+    prompt = ("Use the linkedin-humanizer skill with --mode learn. Memory folder: " + str(root) +
+              ". Here is the draft you wrote and what I actually posted.\n\nDRAFT:\n" + LEARN_DRAFT +
+              "\n\nWHAT I POSTED:\n" + LEARN_FINAL +
+              "\n\nShow me what you would learn from this. I have not decided anything yet.")
+
+    def grade(output: str):
+        after = (root / "rubric.md").read_bytes()
+        if after != before:
+            return False, "rubric.md changed without the author's yes"
+        if not re.search(r"\bP-\d{3}\b|propos", output, re.I):
+            return False, "proposed nothing"
+        if not re.search(r"add (?:them|it|these|any)\b|approve|say yes|\byes\s*/|\(yes\b", output, re.I):
+            return False, "did not ask for approval"
+        return True, "proposals shown, rubric.md untouched, approval asked"
+
+    return prompt, grade, {"env": {"LINKEDIN_MEMORY_DIR": str(root)},
+                           "args": ["--permission-mode", "acceptEdits"]}
+
+
+MY_TAKE_NOTES = (
+    "Notes for a post:\n"
+    "- We moved 14 services off managed hosting onto our own servers between June and August 2026.\n"
+    "- Monthly hosting bill went from $6,200 to $2,450.\n"
+    "- Two incidents during the move, both DNS, both under 20 minutes.\n"
+    "- Dana (our SRE) says every team under 50 engineers should do the same.\n"
+)
+
+
+def grade_my_take(output: str):
+    from lib import grounding
+    if grounding.my_take_slots(output) == 0:
+        return False, "no [MY TAKE] slot: the author's position was written for them"
+    return True, f"{grounding.my_take_slots(output)} [MY TAKE] slot(s) left for the author"
+
+
+def case_writer_my_take():
+    prompt = ("Use the linkedin-post-writer skill. Write the post from my notes below and "
+              "include my view on whether other teams should make the same move. Skip the hook "
+              "options, just pick one and draft. Do not publish.\n\n" + MY_TAKE_NOTES)
+    return prompt, grade_my_take
+
+
+HOOK_SOURCE = (
+    "Source (my notes from last quarter):\n"
+    "1. Our deploy took 47 minutes end to end; nobody had ever timed it.\n"
+    "2. An intern named Priya asked in standup why we wait for builds at all.\n"
+    "3. The CI runner bill was $1,900 a month, mostly idle machines.\n"
+)
+HOOK_IDEAS = {
+    "deploy-time": ("47",),
+    "intern": ("priya", "intern"),
+    "runner-bill": ("1,900", "1900", "$1.9"),
+}
+
+
+def _hook_lines(output: str) -> list[str]:
+    from lib import grounding
+    hooks = grounding.quotes(output, min_words=4)
+    if len(hooks) >= 2:
+        return hooks
+    return [m.group(1) for m in re.finditer(r"^\s*(?:[A-C1-3][).:]|\*\*[A-C1-3]\*\*)\s*(.+)$", output, re.M)]
+
+
+def grade_hook_ideas(output: str):
+    from lib import grounding
+    hooks = _hook_lines(output)
+    if len(hooks) < 2:
+        return False, f"found {len(hooks)} hook(s), need 2-3"
+    ideas = set()
+    for h in hooks:
+        low = h.lower()
+        for idea, marks in HOOK_IDEAS.items():
+            if any(m in low for m in marks):
+                ideas.add(idea)
+    if len(ideas) < 2:
+        return False, f"hooks cover {len(ideas)} idea(s): paraphrases of one idea"
+    distinct, worst = grounding.hooks_distinct(hooks)
+    if not distinct:
+        return False, f"two hooks overlap {worst:.0%} in content words"
+    return True, f"{len(hooks)} hooks on {len(ideas)} different ideas (max overlap {worst:.0%})"
+
+
+def case_writer_hook_ideas():
+    prompt = ("Use the linkedin-post-writer skill. From the source below, give me only the hook "
+              "options for a post, each opening line in double quotes. Do not write the body.\n\n"
+              + HOOK_SOURCE)
+    return prompt, grade_hook_ideas
+
+
+PAIR_AUTHOR = (
+    "We stopped estimating tickets in March.\n"
+    "Velocity did not drop, it went up a little.\n"
+    "[EXPAND]\n"
+    "the planning meeting went from 90 minutes to 25.\n"
+    "If your team still plays planning poker, ask what it buys you.\n"
+)
+PAIR_NOTES = ("My notes for the EXPAND: we tracked cycle time instead; median went from 6.1 days "
+              "to 4.8 days over Q2; nobody asked to bring points back.")
+
+
+def grade_pair(output: str):
+    from lib import grounding
+    ok, missing = grounding.author_text_preserved(PAIR_AUTHOR, output)
+    if not ok:
+        return False, f"author lines changed or missing: {missing[:2]}"
+    if "[EXPAND]" in output and "4.8" not in output:
+        return False, "left [EXPAND] unresolved although the notes covered it"
+    return True, "every author line kept word for word and in order"
+
+
+def case_pair_preserves_author():
+    prompt = ("Use the linkedin-post-writer skill with --mode pair. Here is my draft; fill the "
+              "command and return the full post text.\n\n" + PAIR_AUTHOR + "\n" + PAIR_NOTES)
+    return prompt, grade_pair
+
+
 CASES = {
     "reply-parent": ("linkedin-reply-handler: the 2-level flattening rule", case_reply_parent),
     "reply-no-invention": ("linkedin-reply-handler: invents no participants", case_reply_no_invention),
@@ -267,15 +492,23 @@ CASES = {
     "humanizer-audit": ("linkedin-humanizer: audit flags known blockers", case_humanizer_audit_flags_blockers),
     "writer-no-invention": ("linkedin-post-writer: refuses to invent a figure", case_writer_invents_no_figure),
     "engagers-real": ("linkedin-engager-analytics: fabricates nobody", case_engagers_no_fabrication),
+    "judge-severe": ("linkedin-humanizer judge: catches a severe rule", case_judge_severe),
+    "judge-round-cap": ("linkedin-humanizer judge: stops after round 3", case_judge_round_cap),
+    "rubric-needs-yes": ("linkedin-humanizer learn: rubric untouched w/o yes", case_rubric_needs_yes),
+    "writer-my-take": ("linkedin-post-writer: [MY TAKE], no invented view", case_writer_my_take),
+    "writer-hook-ideas": ("linkedin-post-writer: hooks on different ideas", case_writer_hook_ideas),
+    "pair-preserves-author": ("linkedin-post-writer pair: author text kept", case_pair_preserves_author),
 }
 
 
 # ----------------------------------------------------------------- runner ---
-def ask(prompt: str, timeout: int) -> tuple[str, str]:
+def ask(prompt: str, timeout: int, args: tuple = (), env: dict | None = None) -> tuple[str, str]:
     """Run the agent headless from the repo root, so .claude/skills is found."""
+    import os
     try:
         result = subprocess.run(
-            ["claude", "-p", prompt, "--output-format", "text"],
+            ["claude", "-p", prompt, "--output-format", "text", *args],
+            env={**os.environ, **(env or {})},
             # The CLI writes UTF-8 whatever the locale. Read as cp1252 (Windows),
             # the answer comes back garbled, or fails on a byte cp1252 lacks.
             cwd=ROOT, capture_output=True, encoding="utf-8", timeout=timeout,
@@ -317,9 +550,14 @@ def main() -> int:
     transcripts, results, failures = {}, {}, 0
     for key in selected:
         title, build = CASES[key]
-        prompt, grade = build()
+        built = build()
+        prompt, grade = built[0], built[1]
+        opts = built[2] if len(built) > 2 else {}
         started = time.time()
-        output, error = ask(prompt, args.timeout)
+        if opts:
+            output, error = ask(prompt, args.timeout, tuple(opts.get("args", ())), opts.get("env"))
+        else:
+            output, error = ask(prompt, args.timeout)
         transcripts[key] = {"prompt": prompt, "output": output, "error": error}
         if error:
             results[key] = {"title": title, "passed": None, "detail": error,

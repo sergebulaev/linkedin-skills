@@ -21,3 +21,8 @@ testing/
 # Eval run archives: transcripts are model output on fixtures, useful locally,
 # noise in git. Keep grading.json if a run is worth citing; add it explicitly.
 evals/runs/*/transcripts.json
+
+# Author memory (rubric, gold posts, choices): personal, never public.
+# The blank template ships as memory.example/.
+linkedin-memory/
+/memory/

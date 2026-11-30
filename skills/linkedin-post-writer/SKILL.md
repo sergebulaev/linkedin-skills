@@ -1,6 +1,6 @@
 ---
 name: linkedin-post-writer
-description: "Draft a new LinkedIn post from scratch using one of 20 2026 hook formulas (anaphora, R.I.P., time-anchor, curiosity-gap, contrarian, controlled A/B, false-binary, and more) plus a founders-edition angle library, picked by engagement goal (comments, reposts, likes, saves). Runs the humanizer pass and schedules via Publora on approval. Use to write a post, find a hook or proven format, or get founder-specific angles. Not for reviewing existing drafts (use linkedin-humanizer --mode audit)."
+description: "Draft a new LinkedIn post from a topic, notes or a transcript with one of 20 2026 hook formulas plus founder angles, picked by goal. Offers 2-3 hooks on different ideas, marks missing opinions [MY TAKE], keeps quotes verbatim, `--mode pair` assists a draft you write. Checks it against your rubric via the judge, schedules via Publora on approval. Use to write a post or find a hook. Not for reviewing existing drafts (use linkedin-humanizer --mode audit)."
 license: MIT
 metadata:
   author: Sergey Bulaev
@@ -63,7 +63,17 @@ If the user knows what they want the post to earn, start here, then narrow by to
 | Likes | F11, F13, F16 |
 | Saves | F15, F7, F8 |
 
+## Modes
+
+- default: topic, notes or an article in, post out (Steps below).
+- `--mode transcript`: a voice memo or call transcript in; the post is built on the author's own phrases, not a summary. Procedure: `references/source-grounding.md` §4.
+- `--mode pair`: the author writes the plan and the sentences; the skill fills only the bracket commands `[FIND: ...]`, `[EXPAND]`, `[CHART: ...]` and never rewrites the author's lines. Procedure: `references/pair-mode.md`.
+
 ## Steps
+
+**Author memory (all drafts).** Resolve the memory folder (`../../references/memory.md`, print `memory: <path>`). If it holds an active **rubric.md**, its rules apply to this draft: severe ones as hard rules, mild ones as preferences. If `gold/` holds approved posts, read the newest few and match them; they are the author's real voice, stronger evidence than any profile line. Neither exists yet: say once that `linkedin-humanizer --mode rubric-setup` can build the rubric, then continue.
+
+**Grounding (all drafts).** Opinions, quotes and figures come from the source or the author's memory only. A point that needs the author's position and has none in the source gets `[MY TAKE]`, never an invented view. Every quote is checked word for word against the source before the draft is shown. Rules and checks: `references/source-grounding.md`.
 
 **Voice profile first (all drafts).** If `../../references/voice-profile.md` has `filled: yes`, load it and match the user's voice fingerprint, hard rules, and CTA/link style throughout. If it is not filled, mention once that `linkedin-humanizer --mode profile` can learn their voice from a few posts, then proceed with the generic voice rules. If `../../references/story-bank.md` has `filled: yes`, load it too and take concrete details (numbers, dates, named projects) from there instead of asking mid-draft. Never invent a figure that is not in it; if the bank has nothing that fits, ask the user or offer `linkedin-interviewer`.
 
@@ -72,7 +82,8 @@ If the user knows what they want the post to earn, start here, then narrow by to
 **Spine from an interview (skip the asking).** If `linkedin-interviewer --mode post` handed over a five-line spine (Moment, Number, Correction, Opposition, Ask), that spine is the skeleton: Moment opens the post, Number is the proof, Correction is the turn, Opposition fixes the audience, Ask is the close. Do not re-ask for anything the spine already carries, and do not fill a line the interview left labelled empty. Pick the formula that fits the spine rather than bending the spine to a formula; if none fits, say which line is the obstacle.
 
 1. **Gather inputs.** Topic, angle, draft ideas if the user has them, target audience (founders / operators / marketers), desired length (short 300-500 / medium 900-1300 / long 1500-1900 chars).
-2. **Pick the formula.** First ask (or infer) the goal: comments, reposts, likes, or saves. Use the "Pick by goal first" table to shortlist, then suggest 2-3 formulas that also fit the topic and let the user pick. Show the reference engagement number next to each, plus the formula's 2026 caveat if it has one. Two hook rules apply regardless of formula: **never open with a question** (-34% median likes; the question goes at the close, +3%) and **prefer a number-first line** (+34% median likes; both MagicPost vendor data, proprietary AI-score). If the best hook you have is a question, invert it into the number that answers it.
+2. **Offer 2-3 hooks on different ideas.** From the source, pick two or three distinct ideas (a different fact, moment, number or claim each) and write one opening line per idea, naming the idea and where it sits in the source. Not three phrasings of one idea: check with `lib.grounding.hooks_distinct`. The author picks; log the pick and their note with `lib.memory.log_choice` (procedure: `references/source-grounding.md` §1). Then pick the formula that carries the chosen idea.
+   **Pick the formula.** First ask (or infer) the goal: comments, reposts, likes, or saves. Use the "Pick by goal first" table to shortlist, then suggest 2-3 formulas that also fit the topic and let the user pick. Show the reference engagement number next to each, plus the formula's 2026 caveat if it has one. Two hook rules apply regardless of formula: **never open with a question** (-34% median likes; the question goes at the close, +3%) and **prefer a number-first line** (+34% median likes; both MagicPost vendor data, proprietary AI-score). If the best hook you have is a question, invert it into the number that answers it.
 3. **Draft the post.** Fill the formula skeleton with user voice. Respect the 2026 algorithm rules:
    - Hook in first 210 chars (before "… see more"); line 1 is a statement or a number, never a question, never "Here's what/how", never "Stop X, start Y"
    - Length: **the target the user picked in step 1 wins.** 900-1,300 chars is the default when they express no preference, not a ceiling over their choice. If they asked for long (1,500-1,900), write long and do not trim toward the sweet spot: 1,000+ chars and 20+ sentences carry a 1.18x / 1.14x reach lift (AuthoredUp, 3M posts), so the evidence runs with them, not against them. The one hard limit is LinkedIn's 3,000 characters.
@@ -81,16 +92,20 @@ If the user knows what they want the post to earn, start here, then narrow by to
    - Close with a specific question, and add a one-line P.S. when there is a real follow-up (+7.5%)
    - 0-2 hashtags, placed at end
    - No external links in body (move to first comment)
+   - `[MY TAKE]` wherever the author's position is needed and the source has none; quotes word for word (`lib.grounding.unverified_quotes` returns nothing)
 4. **Humanizer pass.** Scrub 2026 AI vocab by density, cap em dashes (about one per 100 words), break stacked triads, generic openers and reveal bridges. Add at least 1 specific number, 1 named entity, 1 first-person concrete detail per 100 words.
-5. **Run audit.** Optionally invoke `linkedin-humanizer --mode audit` for algorithm + voice checks before showing to user.
+5. **Judge or audit.** If the author has a rubric or gold posts, hand the draft to `linkedin-humanizer --mode judge`: a clean-context check against their rules, at most 3 revise-and-judge rounds, then the draft goes to the author with whatever is still open (contract: `../linkedin-humanizer/sub-skills/judge.md`). In `--mode pair` the judge reports only and nothing revises the author's lines. Without either, optionally run `linkedin-humanizer --mode audit` for the algorithm and generic voice checks.
 6. **Optional illustration.** If the post would land better with a visual (or the user asks), offer one: draft an image and generate it with `lib.illustrate(prompt, kind="wide")`, pulling brand handle/color from Voice & Brand Profile §6 for the overlay. Show the returned `url` + `cost` in the approval card and attach it via `media_urls` on publish. For a **multi-image grid** (2-10 images in one post) use `lib.illustrate_set([p1, p2, ...], kind="wide", overlay=brand)` and pass every `url` in `media_urls=[...]`. For a **quote-card of the hook**, skip the model and typeset it: `lib.quote_card("<hook line>", handle="@handle", style="brand")` — crisp text, same `url` flow. Full workflow: `../linkedin-humanizer/sub-skills/illustration.md`. No Pixfaro key -> it drafts the prompt for the user to generate manually.
-7. **Approval card.** Show: formula used, full draft, char count, suggested posting window (Tue/Wed/Thu 7:30-9:00 AM local), reaction targets from likely commenters, and the illustration (if any).
+7. **Approval card.** No `[MY TAKE]` may remain. Show: formula used, judge result if one ran, full draft, char count, suggested posting window (Tue/Wed/Thu 7:30-9:00 AM local), reaction targets from likely commenters, and the illustration (if any).
 8. **On approval.** Call `lib.publish(kind="post", draft_text=<approved>, target_url="https://www.linkedin.com/post/new/", platforms=[{"platform":"linkedin","platformId":<id>}], scheduled_time=<iso_or_None>, media_urls=<list_or_None>)`. The wrapper handles Publora / manual / diy routing. If the user reconsiders after approving, call `lib.unpublish(post_group_id=<postGroupId from the response>)` to cancel it before it goes out. On the publora tier the post is already queued, so the dashboard is otherwise the only way back.
+9. **Keep the approved text.** Save it as a gold post: `lib.memory.add_gold(root, approved_text, source="approved", post_id=<postGroupId>)`. If the author later edits it before or after it goes out, `linkedin-humanizer --mode learn` diffs the two, saves the final and proposes rubric amendments, written only on their yes.
 
 ## Hard rules (from user feedback)
 
 Global voice rules: see root `SKILL.md` §Voice rules. Additional skill-specific rules:
 
+- Never write the author's opinion for them. No position in the source: `[MY TAKE]`, resolved by the author before approval.
+- Quotes are copied word for word from the source, or not quoted at all.
 - Never frame LinkedIn as inferior in a LinkedIn post (algo penalty).
 - Don't name-drop the user's product in a way that reads as self-promo. One mention max, and only when it's the natural conclusion, not the pitch.
 - Include at least one moment of real vulnerability or concrete stakes. Pure insight posts don't land in 2026.
@@ -116,8 +131,12 @@ Global voice rules: see root `SKILL.md` §Voice rules. Additional skill-specific
 - `../../references/founder-topics.md` — founders-edition library of 10 founder angles (A1-A10) with fill-in templates
 - `../../references/algorithm-heuristics.md` — 2026 posting rules (timing, format, length)
 - `references/humanizer-checklist.md` — the full scrub list
+- `references/source-grounding.md` — hook variants on different ideas, `[MY TAKE]`, word-for-word quotes, `--mode transcript`
+- `references/pair-mode.md` — `--mode pair`: the author writes, the skill fills `[FIND]`, `[EXPAND]`, `[CHART]`
+- `../../references/memory.md` — the author's memory: rubric, gold posts, choices, and the yes rule
 
 ## Related skills
 
 - `linkedin-humanizer` — aggressive AI-tell scrubber, plus `--mode audit` for pre-publish review
+- `linkedin-humanizer --mode judge` — clean-context check against the author's rubric and gold posts
 - `linkedin-hook-extractor` — reverse-engineer a hook from a viral post you admire

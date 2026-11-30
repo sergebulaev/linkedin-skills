@@ -148,6 +148,11 @@ Once installed, just ask Claude Code or Codex for help with LinkedIn. The right 
 **Rewrite your profile:**
 > "Optimize my LinkedIn profile for inbound leads: https://linkedin.com/in/yourname"
 
+**Teach it your rules, then check drafts against them:**
+> "Build my rubric from these three posts I wrote and the notes they came from: [paste]"
+> "Judge this draft against my rubric: [paste]"
+> "Here is what I actually posted. Learn from my edits: [paste]"
+
 **Remove AI tells from any text:**
 > "Humanize this text: [paste AI-generated draft]"
 
@@ -157,11 +162,11 @@ Every skill shows you a draft first and waits for your OK before doing anything.
 
 | Skill | What it does |
 |---|---|
-| **Post Writer** | Drafts viral-ready posts using 20 proven 2026 hook formulas (anaphora, R.I.P. obituary, year-over-year pivot, curiosity gap, emotional cold-open, controlled A/B, false-binary, and 13 more) plus a founders-edition angle library, picked by engagement goal |
+| **Post Writer** | Drafts viral-ready posts using 20 proven 2026 hook formulas (anaphora, R.I.P. obituary, year-over-year pivot, curiosity gap, emotional cold-open, controlled A/B, false-binary, and 13 more) plus a founders-edition angle library, picked by engagement goal. Offers 2-3 hooks on different ideas from your source, marks `[MY TAKE]` where your opinion is missing instead of inventing one, keeps quotes word for word. Also `--mode transcript` (voice memo to post) and `--mode pair` (you write, it fills `[FIND]` / `[EXPAND]` / `[CHART]`) |
 | **Comment Drafter** | Drafts a comment on any LinkedIn post from its URL |
 | **Reply Handler** | Drafts a reply to any comment, correctly handling LinkedIn's 2-level thread flattening. Or give it just a post URL and it sweeps the whole thread — every top-level comment and reply — filters out low-value ones, and drafts the rest in one batch |
 | **Post Audit** | Checks your draft against 2026 algorithm rules and AI-detection patterns before you publish |
-| **Humanizer** | Removes the AI tells human readers and LinkedIn's slop filter react to: 2026 AI vocabulary scored by paragraph density, reveal bridges, staccato fragment stacks, stacked triads, performed sincerity; caps em dashes instead of banning them. Does not promise to beat detectors (no edit reliably does). Bundles three sub-tools: AI-emoji density scorer, multi-detector spread tester (GPTZero, Originality.ai, ZeroGPT, Sapling, Copyleaks) that documents how much they disagree, and a rule-explainer reference for defending stylistic choices. |
+| **Humanizer** | Removes the AI tells human readers and LinkedIn's slop filter react to: 2026 AI vocabulary scored by paragraph density, reveal bridges, staccato fragment stacks, stacked triads, performed sincerity; caps em dashes instead of banning them. Does not promise to beat detectors (no edit reliably does). Bundles three sub-tools: AI-emoji density scorer, multi-detector spread tester (GPTZero, Originality.ai, ZeroGPT, Sapling, Copyleaks) that documents how much they disagree, and a rule-explainer reference for defending stylistic choices. Also builds your rubric (`--mode rubric-setup`), judges drafts against it in a clean context (`--mode judge`), and learns rules from your edits (`--mode learn`), always waiting for your yes. |
 | **Hook Extractor** | Reverse-engineers the hook formula from any viral post. Returns a blank template you can fill with your own topic |
 | **Content Planner** | Creates a 7-day plan with daily post topics, formats, hooks, posting times, and comment targets |
 | **Engagement Monitor** | Two read-side workflows: (1) tracks your comment threads for author replies and drafts follow-ups in the 6-24h window; (2) pulls likers and commenters on any post and groups them by ICP fit (peer / aspirational / prospect). |
@@ -296,6 +301,29 @@ Posts with a visual get more dwell time. The Post Writer can generate an illustr
 Setup: sign up at [api.pixfaro.com/signup](https://api.pixfaro.com/signup?ref=linkedin-skills), create a key (name it `linkedin`, scope **Generate**), and put `PIXFARO_TOKEN=pf_live_...` in `.env` **at the root of the `linkedin-skills` folder** (next to this README; keys are shown once). Then `python3 scripts/check_config.py` calls Pixfaro's `GET /v1/key` and prints the key's name and scope when it is right. The thin client at `lib/pixfaro_client.py` and the wrappers `lib.illustrate(prompt, kind=...)` / `lib.refine(image_id, instruction)` return a hosted URL that flows straight into `lib.publish(..., media_urls=[url])`. `refine` edits a prior image by its id (cheaper than regenerating); results carry `cost`, `balance_after`, and a `premium` flag so the skills never quietly spend on a pricey model.
 
 For **text-led visuals** (a quote-card of your hook), the skills skip the image model entirely and use Pixfaro's design templates: `lib.quote_card("<hook>", handle="@you", style="brand")` typesets the card server-side (`POST /v1/renders`), so the line is crisp at any length — same hosted-URL flow. `lib.available_templates()` lists templates and live prices. A brand logo can be uploaded once with `lib.brand_logo("logo.png")` (full-scope key); the returned `logo_id` goes into Voice & Brand Profile §6 and every overlay from then on stamps the real mark.
+
+## Your rules, the judge, and learning from your edits
+
+Generic voice rules get a draft to "fine". Your own rules get it to "sounds like me". The bundle keeps them in a private memory folder (`linkedin-memory/` in your working folder by default, gitignored) and gets better at your voice the more you correct it. Details: [`references/memory.md`](references/memory.md).
+
+**Your rubric.** `rubric.md` in that folder lists your rules, one per entry: the rule, how serious it is (`severe`: the draft cannot ship with it; `mild`: worth fixing), where it came from (an edit you made, a complaint you voiced, or an analysis of posts you wrote by hand) and the date. It is a plain file and it is yours: open it, reword a rule, change a severity, delete what you disagree with. Editing it by hand is part of the process, not a workaround.
+
+**How rules get in, and the one promise.** No skill writes to `rubric.md` on its own. It proposes, shows you what each proposal rests on, keeps what it saw separate from its guesses about why, and waits. Only your explicit yes adds a rule.
+
+| Step | You | The skill |
+|---|---|---|
+| Set up (`linkedin-humanizer --mode rubric-setup`) | hand over drafts you corrected, or 2-3 posts you wrote yourself with their sources | reads what you kept, cut, reordered and added, proposes rules with severities |
+| Approve | cut, reword, say yes | writes only what you said yes to |
+| Write (`linkedin-post-writer`) | pick one of 2-3 hooks, each built on a different idea from your source; fill any `[MY TAKE]` | never invents your opinion, copies quotes word for word, logs which hook you picked and why |
+| Judge (`linkedin-humanizer --mode judge`) | read the verdict | checks the draft in a clean context (a fresh subagent, a separate process, or a new chat you paste into) against your rubric and your best posts: issues by severity, voice scores 1-5, a score out of 10, three top fixes. Passes at 0 severe and at most 5 mild, adjustable in `profile.md`. At most three revise-and-judge rounds, then the draft comes back to you with what is still open |
+| Publish | approve; edit the final if you want | saves the approved post to `gold/`, your library of examples (newest 20 kept active); the version you actually publish replaces it |
+| Learn (`linkedin-humanizer --mode learn`) | paste what you actually posted, or let it fetch the post from Publora | compares draft and final, proposes dated amendments to your rubric, writes them only on your yes |
+
+**Writing alongside you.** `linkedin-post-writer --mode pair` is for when you write the post yourself. Your lines are never rewritten. Drop a command where you want help: `[FIND: a number on churn]` finds an example or quote and links its source, `[EXPAND]` develops just that point from your own notes, `[CHART: retention by month]` makes a stat, table or checklist card from data in your source. `--mode transcript` turns a voice memo or call transcript into a post built on the phrases you actually said.
+
+**The numbers part.** `python3 scripts/voice_stats.py --draft draft.md` compares a draft with your approved posts: sentence and paragraph length, short and long sentence shares, blank lines, emoji, questions. Same input, same output, so the judge leans on it for the part that needs no taste.
+
+Your older `references/voice-profile.md` and `references/story-bank.md` keep working as they are.
 
 ## Voice rules
 

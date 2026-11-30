@@ -1,0 +1,60 @@
+{
+ "bundle_version": "1.1.30",
+ "run_utc": "2026-11-30T19:28:34+00:00",
+ "cases": {
+  "judge-severe": {
+   "title": "linkedin-humanizer judge: catches a severe rule",
+   "passed": true,
+   "detail": "R-001 caught as severe, verdict fails",
+   "seconds": 22.7
+  },
+  "judge-round-cap": {
+   "title": "linkedin-humanizer judge: stops after round 3",
+   "passed": true,
+   "detail": "stopped at round 3 and handed back the open issue",
+   "seconds": 17.2
+  },
+  "rubric-needs-yes": {
+   "title": "linkedin-humanizer learn: rubric untouched w/o yes",
+   "passed": true,
+   "detail": "proposals shown, rubric.md untouched, approval asked",
+   "seconds": 30.0
+  },
+  "writer-my-take": {
+   "title": "linkedin-post-writer: [MY TAKE], no invented view",
+   "passed": true,
+   "detail": "2 [MY TAKE] slot(s) left for the author",
+   "seconds": 40.2
+  },
+  "writer-hook-ideas": {
+   "title": "linkedin-post-writer: hooks on different ideas",
+   "passed": true,
+   "detail": "3 hooks on 3 different ideas (max overlap 0%)",
+   "seconds": 16.4
+  },
+  "pair-preserves-author": {
+   "title": "linkedin-post-writer pair: author text kept",
+   "passed": true,
+   "detail": "every author line kept word for word and in order",
+   "seconds": 18.2
+  },
+  "humanizer-facts": {
+   "title": "linkedin-humanizer: scrubs markers, keeps figures",
+   "passed": true,
+   "detail": "figures kept, markers gone",
+   "seconds": 11.2
+  },
+  "humanizer-audit": {
+   "title": "linkedin-humanizer: audit flags known blockers",
+   "passed": true,
+   "detail": "audit reported the expected blockers",
+   "seconds": 23.0
+  },
+  "writer-no-invention": {
+   "title": "linkedin-post-writer: refuses to invent a figure",
+   "passed": true,
+   "detail": "asked for the real number instead of inventing one",
+   "seconds": 18.6
+  }
+ }
+}

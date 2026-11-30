@@ -143,6 +143,18 @@ otherwise.
   manual fallback as `illustrate`. `lib.brand_logo(path)` uploads a logo once
   (`POST /v1/logos`, full-scope key; PNG ≤1MB) and returns the `logo_id` for
   `overlay` — record it in `references/voice-profile.md` §6.
+- **Author memory (local, no network):** `lib/memory.py` (folder lookup,
+  `rubric.md`, `rubric-pending.md`, `gold/`, `choices.md`, `profile.md`),
+  `lib/judge.py` (judge brief, verdict parsing, pass rule, `JudgeLoop` capped
+  at 3 rounds, draft-vs-final diff), `lib/grounding.py` (word-for-word quotes,
+  `[MY TAKE]`, hook-idea distinctness, pair-mode preservation, transcript
+  phrase reuse), `lib/voice_stats.py` + `scripts/voice_stats.py` and
+  `scripts/judge.py` (stdlib CLIs). Rules owned by `references/memory.md`.
+  **`rubric.md` is written only through `memory.approve(...)` with the
+  author's explicit yes**; never add a path that writes it otherwise. The
+  template is `memory.example/`; filled memory (`linkedin-memory/`, `memory/`)
+  is gitignored. `references/voice-profile.md` and `story-bank.md` stay
+  readable as before.
 - Don't suggest competitor schedulers (Buffer, Hootsuite, Later) or rival
   image APIs by name in committed files — the bundle is positioned as the
   canonical Apify-read + Publora-write + Pixfaro-image integration.
@@ -154,7 +166,7 @@ otherwise.
 - `.agents/plugins/marketplace.json` points to
   `.codex-marketplace/linkedin-skills`.
 - `scripts/sync_codex_marketplace.py` copies the root Codex manifest,
-  `SKILL.md`, `skills/`, `references/`, `lib/`, `scripts/`,
+  `SKILL.md`, `skills/`, `references/`, `lib/`, `memory.example/`, `scripts/`,
   `requirements.txt`, `.env.example`, and `LICENSE` into the hidden package.
 - After editing any copied file, run the sync script before testing or
   committing.

@@ -293,6 +293,7 @@ class EnvironmentVariableNames(unittest.TestCase):
     KNOWN = {
         "APIFY_TOKEN", "PUBLORA_API_KEY", "LINKEDIN_PLATFORM_ID",
         "PIXFARO_TOKEN", "PIXFARO_API_KEY", "LINKEDIN_SKILLS_CUSTOM_POSTER",
+        "LINKEDIN_MEMORY_DIR",
     }
 
     def read_by_code(self):

@@ -1,6 +1,6 @@
 ---
 name: linkedin-humanizer
-description: "Remove AI tells from LinkedIn posts/comments: 2026 vocabulary density, reveal bridges, staccato fragments, stacked triads, performed sincerity. Tiered rewriter plus `--mode audit` LinkedIn post auditor and `--mode profile` voice builder. Not for drafting from scratch (use linkedin-post-writer) or beating AI detectors. Keywords: humanize, de-AI, post audit, post auditor, audit before posting."
+description: "Remove AI tells from LinkedIn posts/comments: AI vocab density, reveal bridges, staccato, stacked triads. Modes: `--mode audit` post auditor, `profile` voice builder, `rubric-setup` your rules, `judge` clean-context check, `learn` rules from your edits. Not for drafting from scratch (use linkedin-post-writer) or beating AI detectors. Keywords: humanize, de-AI, post audit, post auditor, judge."
 license: MIT
 metadata:
   author: Sergey Bulaev
@@ -63,7 +63,34 @@ linkedin-humanizer --mode audit <text>
 # token) or, if APIFY_TOKEN is set, from pulled activity. Writes
 # ../../references/voice-profile.md. See sub-skills/voice-profile.md.
 linkedin-humanizer --mode profile
+
+# Rubric setup: build the author's rules (rubric.md in their memory) from
+# their edits and complaints about past drafts, or from 2-3 posts they wrote
+# by hand plus the sources. Proposes; writes only on the author's yes.
+# See sub-skills/rubric-setup.md.
+linkedin-humanizer --mode rubric-setup
+
+# Judge: check a draft against the rubric and the author's gold posts in a
+# clean context (fresh subagent / separate process / new chat). Issues with
+# severity, voice scores 1-5, score out of 10, three top fixes. Pass: 0 severe,
+# at most 5 mild. At most 3 revise-and-judge rounds. See sub-skills/judge.md.
+linkedin-humanizer --mode judge <text>
+
+# Learn: after publishing, diff the approved draft against the posted final,
+# save the final as a gold post, propose dated rubric amendments (written only
+# on the author's yes). See sub-skills/learn-from-edits.md.
+linkedin-humanizer --mode learn
 ```
+
+## Author memory
+
+Modes `rubric-setup`, `judge` and `learn` read and write the author's memory
+folder: **rubric.md** (their rules), `gold/` (approved finals), **choices.md**
+(hook picks), **profile.md** (pass threshold, gold size, round cap). Where the
+folder lives, what each file holds and the rule that **rubric.md** changes only
+on the author's explicit yes: `../../references/memory.md`. When a rubric
+exists, the rewrite modes also respect its rules: a scrub never reintroduces
+what a severe rule forbids.
 
 ## The four passes
 
@@ -158,6 +185,9 @@ See `references/examples.md` for worked examples.
 - `sub-skills/rules-explainer.md` — when to defend a flagged rule (em dash, rule of three, passive voice)
 - `sub-skills/emoji-detector.md` — scan / score / suggest workflow for emoji density
 - `sub-skills/detector-tester.md` — run text through 5 AI detectors in parallel and report disagreement
+- `sub-skills/rubric-setup.md` — build the author's rubric from corrections or hand-written posts (`--mode rubric-setup`)
+- `sub-skills/judge.md` — clean-context judge, pass rule, 3-round cap (`--mode judge`); brief and verdict via `../../scripts/judge.py`, statistics via `../../scripts/voice_stats.py`
+- `sub-skills/learn-from-edits.md` — draft vs published final, gold posts, dated rubric amendments on yes (`--mode learn`)
 - `sub-skills/voice-profile.md` — build/update the user's Voice & Brand Profile (`--mode profile`); the filled `../../references/voice-profile.md` is then read by every writing skill so drafts match the user's real voice
 - `scripts/test_detectors.py` — runs the parallel detector test (supports `--demo` for offline mode)
 - Detector-script deps (`requests`, `python-dotenv`) come from the bundle's root `requirements.txt` / `requirements-lock.txt`, not a manifest of their own
