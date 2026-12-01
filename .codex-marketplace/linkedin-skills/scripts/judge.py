@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT))
 from lib import judge, memory  # noqa: E402
 
 
-def _root(arg):
+def _root(arg, plugin_data=""):
     """The memory folder, announced on stderr. A --memory path that does not
     exist is an error: judging against an empty rubric would pass nearly
     anything, silently."""
@@ -37,7 +37,7 @@ def _root(arg):
             raise SystemExit(f"--memory {arg}: no such folder")
         print(f"memory: {root.resolve()}", file=sys.stderr)
         return root
-    loc = memory.resolve(plugin_data=os.getenv("CLAUDE_PLUGIN_DATA", ""))
+    loc = memory.resolve(plugin_data=plugin_data or os.getenv("CLAUDE_PLUGIN_DATA", ""))
     print(loc.banner(), file=sys.stderr)
     return loc.path if loc.exists else None
 
@@ -48,13 +48,15 @@ def main(argv=None) -> int:
     p = sub.add_parser("prompt", help="print the judge brief")
     p.add_argument("--draft", required=True, help="draft file, or - for stdin")
     p.add_argument("--memory")
+    p.add_argument("--plugin-data", default="", help="the CLAUDE_PLUGIN_DATA path the skill text shows")
     c = sub.add_parser("check", help="apply the pass rule and round cap to a verdict")
     c.add_argument("--verdict", required=True, help="the judge's answer, or - for stdin")
     c.add_argument("--round", type=int, required=True, help="which round this verdict is (1-based)")
     c.add_argument("--memory")
+    c.add_argument("--plugin-data", default="", help="the CLAUDE_PLUGIN_DATA path the skill text shows")
     args = ap.parse_args(argv)
 
-    root = _root(args.memory)
+    root = _root(args.memory, args.plugin_data)
     settings = memory.load_settings(root)
     if args.cmd == "prompt":
         draft = sys.stdin.read() if args.draft == "-" else Path(args.draft).read_text(encoding="utf-8")

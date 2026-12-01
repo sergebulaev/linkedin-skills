@@ -323,7 +323,9 @@ Generic voice rules get a draft to "fine". Your own rules get it to "sounds like
 
 **The numbers part.** `python3 scripts/voice_stats.py --draft draft.md` compares a draft with your approved posts: sentence and paragraph length, short and long sentence shares, blank lines, emoji, questions. Same input, same output, so the judge leans on it for the part that needs no taste.
 
-Your older `references/voice-profile.md` and `references/story-bank.md` keep working as they are.
+**Your profile and Story Bank survive updates.** A plugin update replaces the bundle's whole folder, so the skills never write your files into it. Your Voice Profile, Story Bank, rubric and approved posts go to your memory folder: `./linkedin-memory/` in your working folder if you made one, else the plugin's own data folder, which updates leave alone (`LINKEDIN_MEMORY_DIR` in your shell picks another place). A profile or bank you already filled in `references/` keeps being read, including one left in an earlier installed version's folder, and `python3 scripts/memory.py where` shows which file is in use and how to move it. Details: [`references/memory.md`](references/memory.md).
+
+**Where the rules live.** Claude Code loads each `skills/<name>/SKILL.md`, never the bundle's root `SKILL.md`, so every skill opens by reading [`references/voice-rules.md`](references/voice-rules.md), [`references/operating-rules.md`](references/operating-rules.md) and [`references/precedence.md`](references/precedence.md) itself. `python3 evals/plugin_evals.py` runs the skills as an installed plugin with the root file removed and checks the rules still apply.
 
 ## Voice rules
 

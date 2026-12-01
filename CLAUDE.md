@@ -61,6 +61,21 @@ otherwise.
 
 ## Voice rules + reference layout
 
+- **Claude Code never loads the root `SKILL.md`**; it loads only
+  `skills/<name>/SKILL.md`. The root file describes the bundle for catalogs,
+  and nothing a skill needs may live only there. Every skill opens with a
+  `## Before you start` block that names `../../references/voice-rules.md` and
+  `../../references/operating-rules.md` (approval flow, runnable commands,
+  gotchas). `tests/test_rules_loaded.py` enforces the block and the paths;
+  `evals/plugin_evals.py` runs the skills as an installed plugin with the root
+  file removed and checks the rules still apply.
+- **Author memory:** `lib/memory.py` + `scripts/memory.py` (stdlib), rules in
+  `references/memory.md`. A skill never writes the user's files into the bundle,
+  because a plugin update replaces that folder: the filled Voice Profile (and
+  Story Bank) go to the memory folder (`./linkedin-memory/`, `memory/` in a clone,
+  `LINKEDIN_MEMORY_DIR`, `${CLAUDE_PLUGIN_DATA}/memory`). The old
+  `references/voice-profile.md` / `story-bank.md` are still read when filled.
+  Template `memory.example/`; `linkedin-memory/` and `/memory/` are gitignored.
 - `references/precedence.md` is the resolution order for conflicting rules, and the
   one place that states it. It also carries the handoff rule: **a skill that hands
   work to another does not re-implement it, and the receiver owns its contract.**
@@ -70,8 +85,7 @@ otherwise.
   admitting in the row that nothing enforces it yet.
 - Canonical voice rules live at root `references/voice-rules.md`.
   Skill-local "Hard rules" sections must only contain skill-specific
-  overrides (char ranges, threading rules, format constraints) and start
-  with: `Global voice rules: see root SKILL.md §Voice rules.`
+  overrides (char ranges, threading rules, format constraints) and start with `Global voice rules: ../../references/voice-rules.md.` (path in backticks)
 - Other root-level references shared across skills:
   `references/hook-formulas.md` (20 canonical formulas),
   `references/algorithm-heuristics.md`, and
@@ -134,7 +148,7 @@ otherwise.
   `lib.publish(..., media_urls=[url])`; `refine` edits by `img_...` id (not URL).
   `aspect_ratio` must be a ratio like `16:9` (NOT pixel dims). PIXFARO_TOKEN-or-
   manual fallback, keyed singleton client (rebuilds if the token changes), LRU
-  cache. `overlay` brand fields come from `references/voice-profile.md` §6.
+  cache. `overlay` brand fields come from the author's Voice Profile §6 (in the memory folder, `references/memory.md`).
 - **Design templates (Pixfaro renders):** text-led visuals (quote-cards) go
   through `lib.quote_card(quote, ...)` / `lib.card(template, slots, ...)`
   (or `lib.available_templates()`), never through `illustrate` — the card is
@@ -142,7 +156,7 @@ otherwise.
   `POST /v1/renders`, `GET /v1/templates` (public). Same result shape and
   manual fallback as `illustrate`. `lib.brand_logo(path)` uploads a logo once
   (`POST /v1/logos`, full-scope key; PNG ≤1MB) and returns the `logo_id` for
-  `overlay` — record it in `references/voice-profile.md` §6.
+  `overlay` — record it in the author's Voice Profile §6 (memory folder).
 - **Author memory (local, no network):** `lib/memory.py` (folder lookup,
   `rubric.md`, `rubric-pending.md`, `gold/`, `choices.md`, `profile.md`),
   `lib/judge.py` (judge brief, verdict parsing, pass rule, `JudgeLoop` capped

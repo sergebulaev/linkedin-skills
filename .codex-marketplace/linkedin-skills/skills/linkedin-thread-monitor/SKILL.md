@@ -12,6 +12,17 @@ Track which of your comments earned author replies. The author-reply signal is t
 
 Needs a read credential: `APIFY_TOKEN`, or the Apify MCP connector (the only option on claude.ai). With neither, falls back to user-paste of recent comment URLs.
 
+## Before you start
+
+These files are part of this skill, not background. Read them before the
+first draft (paths are from this skill's folder; in a Claude Code plugin the
+bundle root is `${CLAUDE_PLUGIN_ROOT}`):
+
+- `../../references/voice-rules.md`: the voice rules every draft follows.
+- `../../references/operating-rules.md`: the approval flow, how to run the
+  bundle's code, known gotchas.
+- `../../references/precedence.md`: which rule wins when two disagree.
+
 ## When to use
 
 - Daily: "What threads need follow-up today?"
@@ -57,7 +68,7 @@ Low-quality = skip: generic praise, template language ("I'd love to hop on a qui
 
 ## Hard rules
 
-Global voice rules: see root `SKILL.md` §Voice rules. Additional skill-specific rules:
+Global voice rules: `../../references/voice-rules.md`. Additional skill-specific rules:
 
 - Never reply to a reply later than 72h after the thread's last turn. Switch to DM.
 - Never chain 3+ replies under one comment (thread spam).

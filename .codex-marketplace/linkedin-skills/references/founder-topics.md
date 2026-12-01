@@ -380,5 +380,5 @@ the week so it never reads as engineered.
 - **One reader in mind.** Every angle here works better when you write it toward
   a single named person and let everyone else overhear.
 
-See root `SKILL.md` §Voice rules for the global rules (no em dashes, capitalize
+See `voice-rules.md` for the global rules (no em dashes, capitalize
 names, specific numbers, hook in the first 210 chars).

@@ -10,6 +10,23 @@ metadata:
 
 Drafts a reply to a specific LinkedIn comment, or sweeps an entire comment thread (every top-level comment and its replies) from just the post URL and drafts a reply to each one worth answering. Both modes correctly handle LinkedIn's 2-level thread flattening: if you're replying to a reply, the Publora API needs the TOP-level comment URN as `parentComment`, not the reply's URN.
 
+## Before you start
+
+These files are part of this skill, not background. Read them before the
+first draft (paths are from this skill's folder; in a Claude Code plugin the
+bundle root is `${CLAUDE_PLUGIN_ROOT}`):
+
+- `../../references/voice-rules.md`: the voice rules every draft follows.
+- `../../references/operating-rules.md`: the approval flow, how to run the
+  bundle's code, known gotchas.
+- `../../references/precedence.md`: which rule wins when two disagree.
+- The author's Voice Profile and Story Bank: run
+  `python3 "${CLAUDE_SKILL_DIR}/../../scripts/memory.py" where --plugin-data "${CLAUDE_PLUGIN_DATA}"`
+  from the user's working folder (never `cd` into the bundle first: the lookup
+  starts in the current folder) and read the `(read)` paths it prints. Outside a
+  Claude Code plugin use `python3 <bundle root>/scripts/memory.py where`. They
+  live outside the bundle so an update cannot wipe them: `../../references/memory.md`.
+
 ## When to use
 
 **Single comment:**
@@ -29,7 +46,7 @@ Not for:
 
 Either shape works:
 - A LinkedIn URL containing `commentUrn=urn:li:comment:(activity:POST,COMMENT_ID)` — either the direct comment permalink or a feed URL with the query fragment. Triggers single-comment mode.
-- Just a LinkedIn post URL, in any of the standard shapes (see root `SKILL.md` URL table) — no comment URLs needed. Triggers whole-thread mode.
+- Just a LinkedIn post URL, in any of the standard shapes (see the URL table in `../../references/operating-rules.md`) — no comment URLs needed. Triggers whole-thread mode.
 
 ## Output
 
@@ -47,7 +64,7 @@ Either shape works:
 
 ## Steps — single comment
 
-**Voice profile first (all drafts, both modes).** If `../../references/voice-profile.md` has `filled: yes`, load it and match the user's voice fingerprint, hard rules, and CTA/link style throughout. If it is not filled, mention once that `linkedin-humanizer --mode profile` can learn their voice from a few posts, then proceed with the generic voice rules. If `../../references/story-bank.md` has `filled: yes`, load it too and take concrete details (numbers, dates, named projects) from there instead of asking mid-draft. Never invent a figure that is not in it; if the bank has nothing that fits, ask the user or offer `linkedin-interviewer`.
+**Voice profile first (all drafts, both modes).** If the author's Voice Profile (see *Before you start*) has `filled: yes`, open that file and read all of it before drafting, and match the user's voice fingerprint, hard rules, and CTA/link style throughout. If it is not filled, mention once that `linkedin-humanizer --mode profile` can learn their voice from a few posts, then proceed with the generic voice rules. If the author's Story Bank (see *Before you start*) has `filled: yes`, open that file too and read all of it, and take concrete details (numbers, dates, named projects) from there instead of asking mid-draft. Never invent a figure that is not in it; if the bank has nothing that fits, ask the user or offer `linkedin-interviewer`.
 
 1. **Parse the URL.** `lib.url_parser.parse_linkedin_url` returns `post_urn`, `comment_id`, `comment_urn`.
 2. **Determine thread structure.** If `APIFY_TOKEN` is set, call `lib.ApifyClient.fetch_post_comments(post_id=post_urn, max_items=50)` and locate the comment by `comment_id`. Otherwise ask the user to paste the relevant slice of the thread. **With the Apify MCP connector available instead of a token**, read the same comments through its tool and drop the run-summary row before using them, per `../../references/mcp-read-layer.md`; that is the only read path on claude.ai. Figure out whether the target is:
@@ -110,7 +127,7 @@ If the input post URL is a reshare (a repost of someone else's post), the commen
 
 ## Hard rules
 
-Global voice rules: see root `SKILL.md` §Voice rules. Additional skill-specific rules:
+Global voice rules: `../../references/voice-rules.md`. Additional skill-specific rules:
 
 - 150-300 chars. Replies are tighter than top-level comments.
 - React to the comment you're replying to, not to the parent post.

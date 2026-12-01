@@ -29,6 +29,7 @@ def main(argv=None) -> int:
     ap.add_argument("--draft", required=True, help="draft file, or - for stdin")
     ap.add_argument("--gold", nargs="*", help="gold post files (default: gold/ in memory)")
     ap.add_argument("--memory", help="memory folder (default: the documented lookup)")
+    ap.add_argument("--plugin-data", default="", help="the CLAUDE_PLUGIN_DATA path the skill text shows")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     args = ap.parse_args(argv)
 
@@ -42,7 +43,7 @@ def main(argv=None) -> int:
                 raise SystemExit(f"--memory {args.memory}: no such folder")
             print(f"memory: {root.resolve()}", file=sys.stderr)
         else:
-            loc = memory.resolve(plugin_data=os.getenv("CLAUDE_PLUGIN_DATA", ""))
+            loc = memory.resolve(plugin_data=args.plugin_data or os.getenv("CLAUDE_PLUGIN_DATA", ""))
             print(loc.banner(), file=sys.stderr)
             root = loc.path if loc.exists else None
         gold = memory.gold_posts(root, limit=memory.load_settings(root)["gold_keep"]) if root else []

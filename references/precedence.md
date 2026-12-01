@@ -28,7 +28,7 @@ ordering, and the place to look when a request sits between two rules.
    the author's own approved rules, so it beats generic style; it never
    beats 1-4, and a rubric rule that would need an invented specific is met
    by asking. Char ranges, threading rules and format constraints are local;
-   everything else defers to root `SKILL.md` §Voice rules.
+   everything else defers to `voice-rules.md`.
 6. **Reach heuristics last.** Every number in `algorithm-heuristics.md` is a
    measurement of someone else's corpus. It loses to all of the above, and it
    never justifies a claim the user cannot stand behind.

@@ -49,7 +49,7 @@ final becomes a gold post. Memory rules and the yes rule:
 
 ## Hard rules
 
-Global voice rules: see root `SKILL.md` §Voice rules. For this mode:
+Global voice rules: `../../../references/voice-rules.md`. For this mode:
 
 - **rubric.md** is untouched until the author says yes to the specific amendments.
 - A single edit is evidence, not a law: propose `mild` unless the author said

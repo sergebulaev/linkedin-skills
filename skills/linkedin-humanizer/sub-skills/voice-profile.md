@@ -1,6 +1,7 @@
 # Sub-skill: Build / update the Voice & Brand Profile
 
-Builds or refreshes `../../../references/voice-profile.md` so every writing skill in
+Builds or refreshes the author's `voice-profile.md` in their memory folder
+(`../../../references/memory.md`) so every writing skill in
 this bundle drafts in the user's real voice instead of a generic "human" voice.
 Runs on any agent (Claude Code, Codex, OpenClaw): the core path needs only the
 user's own writing pasted in. Apify is an optional accelerator, never required.
@@ -33,7 +34,13 @@ user's own writing pasted in. Apify is an optional accelerator, never required.
 3. **Infer niche, ICP, and pillars** from the sample topics; confirm with the user
    rather than guessing.
 4. **Capture hard rules and CTA/link style** the samples reveal or the user states.
-5. **Write `../../../references/voice-profile.md`**: fill sections 1-5, copy the 2-4
+5. **Write the profile to the memory folder.** `python3 "<bundle root>/scripts/memory.py" init --plugin-data "<CLAUDE_PLUGIN_DATA path>"`
+   (the two paths in the *Before you start* block of `SKILL.md`) creates the folder if needed and prints
+   `voice-profile (write): <path>`. Write there, starting from the profile `where` lists as
+   `voice-profile (read)` when it is filled (an old one in `references/`
+   included, so a refresh never loses it), else from the blank template
+   `../../../references/voice-profile.md`. Never write into the bundle's own
+   `references/`: a plugin update replaces that folder. Fill sections 1-5, copy the 2-4
    strongest lines verbatim into "Signature examples", and set the Status block to
    `filled: yes`, `source: <pasted|apify|manual>`, `updated: <today's date>`.
 6. **Show the user the filled profile for approval** before saving, and tell them

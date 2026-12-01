@@ -3,16 +3,16 @@
 Your voice, niche, and rules in one place. Fill this once (or let
 `linkedin-humanizer` build it from a few of your real posts), and every writing
 skill in this bundle reads it before drafting, so you stop re-explaining who you
-are on every request. This file is yours: edit it freely, keep it as long or
-short as you like. Nothing here is sent to us or to any service; it only steers
-the drafts.
+are on every request.
 
-> **It is a file in this repository, though, so git can carry it.** If you
-> cloned or forked this repo and you push, a filled profile goes wherever you
-> push it, including a public fork. Either add `references/voice-profile.md` to
-> your `.gitignore`, or keep the filled copy outside the repo and paste it in
-> when you need it. The shipped template is empty; what you add is yours to
-> protect.
+> **This is the blank template.** Your filled copy lives in your memory folder
+> (`references/memory.md`): the plugin's data folder or `./linkedin-memory/`,
+> never this file, because a plugin update replaces the bundle's folder and
+> everything in it. Edit your copy freely. Nothing in it is sent to us or to
+> any service; it only steers the drafts. A profile you already filled here
+> keeps being read until the next refresh moves it. Filled in place in a clone,
+> this file is in the repo and git carries it wherever you push: add it to
+> `.gitignore` first.
 
 Skills only load this profile when `filled: yes` below. An empty template is
 ignored, so drafts fall back to the generic voice rules until you populate it.

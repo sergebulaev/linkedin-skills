@@ -15,16 +15,31 @@ Contents
 
 ## Location order
 
-Memory is the first of these folders that exists: (1) `./linkedin-memory/` in
-the current working folder; (2) `memory/` inside this bundle, only when it is a
-git clone (`.git` next to it); (3) the `LINKEDIN_MEMORY_DIR` environment
-variable, skipped when empty, still a literal `${...}`, or not an absolute
-path; (4) `${CLAUDE_PLUGIN_DATA}/memory`, skipped when literal; (5) no disk:
-chat mode, below. Never write under the plugin's own folder. If nothing
-exists, offer to create `./linkedin-memory/` from `memory.example/`. A task that
-reads or writes memory starts by printing `memory: <absolute path>`.
+A plugin update replaces the bundle's whole folder, so nothing the author owns
+is ever written inside it. Memory is the first match of:
 
-With Python: `lib.memory.resolve(plugin_data="<step 4 value>").banner()`.
+1. `./linkedin-memory/` in the current working folder, if it exists;
+2. `memory/` inside this bundle, if it exists and the bundle is a git clone
+   (`.git` next to it);
+3. the `LINKEDIN_MEMORY_DIR` environment variable, when set to an absolute
+   path (skipped when empty or still a literal `${...}`);
+4. `${CLAUDE_PLUGIN_DATA}/memory`, the plugin's data folder, when the skill
+   text shows a real path there (a Claude Code plugin); it survives updates;
+5. otherwise `./linkedin-memory/`, or chat mode (below) where there is no disk.
+
+Folders 3 to 5 are created from `memory.example/` on the first write. A task
+that reads or writes memory starts by printing `memory: <absolute path>`.
+
+The helper does all of this with the standard library only:
+
+```bash
+python3 "<bundle root>/scripts/memory.py" where --plugin-data "<CLAUDE_PLUGIN_DATA path>"
+python3 "<bundle root>/scripts/memory.py" init  --plugin-data "<CLAUDE_PLUGIN_DATA path>"
+```
+
+`where` prints the folder, the Voice Profile and Story Bank to read, and the
+paths to write; `init` creates the folder. In Python:
+`lib.memory.resolve(plugin_data="<step 4 value>").banner()`.
 
 ## Files
 
@@ -34,6 +49,8 @@ With Python: `lib.memory.resolve(plugin_data="<step 4 value>").banner()`.
 | **rubric-pending.md** | proposed rules, `## P-001 · proposed`, with `observed` (what the text shows) kept apart from `guess` (a reason nobody confirmed) | `lib.memory.propose` | the author, at approval time |
 | `gold/` | approved finals, one file each; the newest `gold_keep` (default 20) are read, older ones move to `gold/archive/` | `lib.memory.add_gold` when the author approves a final or pastes back what they published; a published final replaces the approved draft with the same `post_id` | writer, `scripts/voice_stats.py` (all active), judge (statistics over all active, the newest five in full as examples) |
 | **choices.md** | which hook variant the author picked and their note | `lib.memory.log_choice` | the learning step, as evidence |
+| **voice-profile.md** | the author's Voice & Brand Profile (template: `references/voice-profile.md`) | `linkedin-humanizer --mode profile`, at `lib.memory.profile_target`; the author by hand | every writing skill |
+| **story-bank.md** | the author's Story Bank (template: `references/story-bank.md`) | `linkedin-interviewer`, at `lib.memory.story_bank_target`; the author by hand | every writing skill, the planner |
 | **profile.md** | settings: `pass_max_severe` (0), `pass_max_mild` (5), `gold_keep` (20), `judge_max_rounds` (3, cannot go higher) | the author by hand | judge |
 
 Markdown only. The template is `memory.example/`. Every evidence quote is
@@ -80,13 +97,15 @@ publishing). Every session that touched memory ends with one line:
 
 ## Older files still read
 
-`references/voice-profile.md` and `references/story-bank.md` keep working
-exactly as before. If the memory folder holds its own `voice-profile.md` or
-`story-bank.md`, that copy wins (`lib.memory.voice_profile_path`,
-`lib.memory.story_bank_path`); otherwise the skills read the `references/`
-file. Nothing needs migrating. The rubric adds rules with severities and dates
-on top of the profile; it does not replace it. When a profile line and a
-rubric rule disagree, the newer, dated rubric rule wins.
+A Voice Profile or Story Bank filled in place at `references/voice-profile.md`
+or `references/story-bank.md` (a git clone, or before this folder existed)
+keeps working. A skill reads the first copy marked `filled: yes`, the memory
+folder's first, then `references/`, then the same file left behind in an earlier installed
+version's folder (Claude Code keeps each version in its own folder) (`lib.memory.voice_profile_path`,
+`lib.memory.story_bank_path`). The next refresh writes to the memory folder,
+so nothing needs migrating by hand. The rubric adds rules with severities and
+dates on top of the profile; it does not replace it. When a profile line and
+a rubric rule disagree, the newer, dated rubric rule wins.
 
 ## Chat mode (no disk)
 
@@ -98,5 +117,8 @@ yes rule is the same.
 
 ## Keeping memory private
 
-`linkedin-memory/` and `memory/` are gitignored. A fork of a public repo is
-public: keep memory in a private folder or a private repo, never in a fork.
+Every memory folder `init` creates gets its own `.gitignore` (`*`), so a
+`./linkedin-memory/` created inside your own project stays out of git even though
+this bundle's `.gitignore` does not reach there. Delete that file only to keep
+memory in a private repo. In this repo `linkedin-memory/` and `memory/` are
+gitignored as well. A fork of a public repo is public: never keep memory in a fork.

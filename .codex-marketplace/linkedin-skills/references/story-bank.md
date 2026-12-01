@@ -8,14 +8,12 @@ Every writing skill in this bundle reads it before drafting, so it stops asking
 you for "a specific number or moment" on every single request and starts drawing
 from what you already told it once.
 
-> **Keep this out of git.** It holds career detail, figures, failures and named
-> people. It is a file in this repository, so a push carries it wherever you push,
-> a public fork included. Add `references/story-bank.md` to your `.gitignore`
-> before you fill it, or keep the filled copy outside the repo. Nothing here is
-> sent to us or to any service; git is the only way it travels.
-
-Fill it by running `linkedin-interviewer`, which interviews you and writes this
-file. You can also edit it by hand at any time; the skill reads whatever is here.
+> **This is the blank template.** `linkedin-interviewer` writes your filled bank
+> to your memory folder (`references/memory.md`), never here: a plugin update
+> replaces the bundle's folder and everything in it. The bank holds career
+> detail, figures, failures and named people, so keep that folder out of any
+> public repo. Edit your copy by hand at any time; the skills read whatever is
+> there. A bank you already filled here keeps being read until it moves.
 
 ## Status
 

@@ -58,10 +58,24 @@ otherwise.
 
 ## Voice rules + reference layout
 
+- **Claude Code never loads the root `SKILL.md`**; it loads only
+  `skills/<name>/SKILL.md`. The root file describes the bundle for catalogs,
+  and nothing a skill needs may live only there. Every skill opens with a
+  `## Before you start` block that names `../../references/voice-rules.md` and
+  `../../references/operating-rules.md` (approval flow, runnable commands,
+  gotchas). `tests/test_rules_loaded.py` enforces the block and the paths;
+  `evals/plugin_evals.py` runs the skills as an installed plugin with the root
+  file removed and checks the rules still apply.
+- **Author memory:** `lib/memory.py` + `scripts/memory.py` (stdlib), rules in
+  `references/memory.md`. A skill never writes the user's files into the bundle,
+  because a plugin update replaces that folder: the filled Voice Profile (and
+  Story Bank) go to the memory folder (`./linkedin-memory/`, `memory/` in a clone,
+  `LINKEDIN_MEMORY_DIR`, `${CLAUDE_PLUGIN_DATA}/memory`). The old
+  `references/voice-profile.md` / `story-bank.md` are still read when filled.
+  Template `memory.example/`; `linkedin-memory/` and `/memory/` are gitignored.
 - Canonical voice rules live at root `references/voice-rules.md`.
   Skill-local "Hard rules" sections must only contain skill-specific
-  overrides (char ranges, threading rules, format constraints) and start
-  with: `Global voice rules: see root SKILL.md Voice rules.`
+  overrides (char ranges, threading rules, format constraints) and start with `Global voice rules: ../../references/voice-rules.md.` (path in backticks)
 - Other root-level references shared across skills:
   `references/hook-formulas.md` (20 canonical formulas),
   `references/algorithm-heuristics.md`, and

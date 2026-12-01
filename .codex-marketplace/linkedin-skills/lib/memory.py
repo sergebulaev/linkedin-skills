@@ -17,8 +17,12 @@ author's explicit yes.** Every write to it goes through `approve()`, which
 refuses anything that is not a plain yes. Repetition never promotes a rule.
 
 `references/voice-profile.md` and `references/story-bank.md` keep working:
-`voice_profile_path()` and `story_bank_path()` prefer a copy inside the
-memory folder and fall back to the old location.
+`voice_profile_path()` and `story_bank_path()` read the first filled copy,
+memory folder first, then the old location. New writes go to the memory
+folder (`profile_target()`, `story_bank_target()`), never into the bundle:
+a plugin update replaces the bundle's folder and everything in it.
+
+    python3 scripts/memory.py where --plugin-data "${CLAUDE_PLUGIN_DATA}"
 """
 from __future__ import annotations
 
@@ -33,8 +37,11 @@ from typing import Iterable, Optional
 
 BUNDLE = Path(__file__).resolve().parents[1]
 EXAMPLE = BUNDLE / "memory.example"
-DIR_NAME = "linkedin-memory"
-ENV = "LINKEDIN_MEMORY_DIR"
+PLATFORM = "linkedin"
+DIR_NAME = f"{PLATFORM}-memory"
+ENV = f"{PLATFORM.upper()}_MEMORY_DIR"
+#: A personal file counts as filled only with this line; the template says no.
+FILLED = re.compile(r"^\s*[-*]?\s*filled:\s*yes\b", re.M | re.I)
 
 ENTRY = re.compile(r"^## (?P<id>[A-Z]+-\d+)(?: · (?P<status>[a-z0-9-]+))?\s*$", re.M)
 FIELD = re.compile(r"^-\s+(?P<key>[a-z0-9_ ()]+):\s?(?P<value>.*)$", re.M)
@@ -87,9 +94,9 @@ def _usable(value: Optional[str]) -> bool:
 
 
 def resolve(cwd: Optional[Path] = None, plugin_data: str = "", chat: bool = False) -> Location:
-    """The documented order: ./linkedin-memory/ in the working folder, memory/
-    in a git clone of the bundle, LINKEDIN_MEMORY_DIR, the plugin data folder,
-    else a new ./linkedin-memory/ (or chat mode when there is no disk)."""
+    """The documented order: ./<platform>-memory/ in the working folder, memory/
+    in a git clone of the bundle, <PLATFORM>_MEMORY_DIR, the plugin data
+    folder, else a new ./<platform>-memory/ (or chat mode when there is no disk)."""
     cwd = Path(cwd or Path.cwd())
     local = cwd / DIR_NAME
     if local.is_dir():
@@ -97,7 +104,7 @@ def resolve(cwd: Optional[Path] = None, plugin_data: str = "", chat: bool = Fals
     clone = BUNDLE / "memory"
     if (BUNDLE / ".git").exists() and clone.is_dir():
         return Location(clone, "clone", True)
-    env = os.getenv("LINKEDIN_MEMORY_DIR", "")
+    env = os.getenv(ENV, "")
     if _usable(env):
         p = Path(env).expanduser()
         return Location(p, "env", p.is_dir())
@@ -109,26 +116,86 @@ def resolve(cwd: Optional[Path] = None, plugin_data: str = "", chat: bool = Fals
     return Location(local.resolve(), "new", False)
 
 
+#: Written into every memory folder `init` creates. The folder holds personal
+#: material and is often created inside the user's own project repo, where this
+#: bundle's .gitignore does not reach. Delete it to keep memory in a private repo.
+GITIGNORE = "# Author memory: personal. Delete this file only to track it in a private repo.\n*\n"
+
+
+def inside_installed_bundle(path: Path) -> bool:
+    """True for a path inside this bundle when the bundle is not a git clone,
+    i.e. inside a plugin cache folder that the next update replaces."""
+    path = Path(path).resolve()
+    here = BUNDLE.resolve()
+    return (path == here or here in path.parents) and not (BUNDLE / ".git").exists()
+
+
 def init(dest: Path) -> Path:
-    """Create memory from memory.example/. Refuses to overwrite."""
+    """Create memory from memory.example/. Refuses to overwrite, and refuses a
+    folder inside an installed bundle (an update would delete it)."""
     dest = Path(dest)
+    if inside_installed_bundle(dest):
+        raise ValueError(f"{dest} is inside the installed bundle, which an update replaces; "
+                         "run from the user's working folder or pass the plugin data path")
     if dest.exists() and any(dest.iterdir()):
         raise FileExistsError(f"{dest} already has memory; not overwriting")
     shutil.copytree(EXAMPLE, dest, dirs_exist_ok=True)
+    ignore = dest / ".gitignore"
+    if not ignore.exists():
+        ignore.write_text(GITIGNORE, encoding="utf-8")
     return dest
 
 
+def is_filled(path: Path) -> bool:
+    try:
+        return bool(FILLED.search(Path(path).read_text(encoding="utf-8")))
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
+def _older_versions(name: str) -> list[Path]:
+    """The same file in sibling version folders of an installed plugin
+    (`.../<plugin>/<version>/references/<name>`), newest first. Claude Code
+    keeps each version in its own folder, so a profile filled in place under an
+    earlier release sits next to this one, not in it. A git clone has none."""
+    if (BUNDLE / ".git").exists():
+        return []
+    try:
+        found = [d / "references" / name for d in BUNDLE.parent.iterdir()
+                 if d.is_dir() and d.resolve() != BUNDLE.resolve()]
+    except OSError:
+        return []
+    found = [p for p in found if p.is_file()]
+    return sorted(found, key=lambda p: p.stat().st_mtime, reverse=True)
+
+
+def _personal(root: Optional[Path], name: str) -> Path:
+    """The first filled copy: the memory folder, then this bundle's old
+    references/ file, then the same file left in an earlier installed version.
+    With none filled, the memory copy if it exists, else the template."""
+    candidates = ([Path(root) / name] if root else []) + [BUNDLE / "references" / name]
+    for p in candidates + _older_versions(name):
+        if p.is_file() and is_filled(p):
+            return p
+    return next((p for p in candidates if p.is_file()), candidates[-1])
+
+
 def voice_profile_path(root: Optional[Path]) -> Path:
-    """The memory copy if there is one, else the old references/ file."""
-    if root and (Path(root) / "voice-profile.md").is_file():
-        return Path(root) / "voice-profile.md"
-    return BUNDLE / "references" / "voice-profile.md"
+    return _personal(root, "voice-profile.md")
 
 
 def story_bank_path(root: Optional[Path]) -> Path:
-    if root and (Path(root) / "story-bank.md").is_file():
-        return Path(root) / "story-bank.md"
-    return BUNDLE / "references" / "story-bank.md"
+    return _personal(root, "story-bank.md")
+
+
+def profile_target(root: Path) -> Path:
+    """Where a new or refreshed Voice Profile is written: the memory folder,
+    never references/ (the bundle folder is replaced on every update)."""
+    return Path(root) / "voice-profile.md"
+
+
+def story_bank_target(root: Path) -> Path:
+    return Path(root) / "story-bank.md"
 
 
 # -------------------------------------------------------------- parsing ---

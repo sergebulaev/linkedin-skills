@@ -15,9 +15,20 @@ request, unstructured, and the answers are thrown away when the session ends.
 
 This skill does the asking properly, once, and keeps the answers.
 
+## Before you start
+
+These files are part of this skill, not background. Read them before the
+first draft (paths are from this skill's folder; in a Claude Code plugin the
+bundle root is `${CLAUDE_PLUGIN_ROOT}`):
+
+- `../../references/voice-rules.md`: the voice rules every draft follows.
+- `../../references/operating-rules.md`: the approval flow, how to run the
+  bundle's code, known gotchas.
+- `../../references/precedence.md`: which rule wins when two disagree.
+
 ## The two things it fills
 
-| | `references/voice-profile.md` | `references/story-bank.md` |
+| | Voice Profile (**voice-profile.md**) | Story Bank (**story-bank.md**) |
 |---|---|---|
 | Holds | how you sound | what you have to say |
 | Built from | 3-6 posts you already wrote | an interview |
@@ -42,7 +53,8 @@ Not for learning someone's writing style from their posts, which is
 
 ### `--mode bank` (default)
 
-A broad interview that fills `../../references/story-bank.md` and keeps it.
+A broad interview that fills the author's **story-bank.md** in their memory folder
+(`../../references/memory.md`) and keeps it.
 Budget 20 to 40 minutes. It can be resumed: the file records which sections are
 thin, so a second session picks up there.
 
@@ -54,7 +66,9 @@ bank, so a post interview quietly grows it.
 
 ## Steps, bank mode
 
-1. **Read what exists.** If the bank has `filled: yes`, load it and interview only
+1. **Read what exists.** Run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/memory.py" where --plugin-data "${CLAUDE_PLUGIN_DATA}"`
+   from the user's working folder. If the `story-bank (read)` file it prints is
+   `filled`, open it and read all of it, and interview only
    the thin sections. Never re-ask something already answered; nothing kills an
    interview faster.
 2. **Open wide, not with a form.** One broad question, then follow what they
@@ -77,7 +91,14 @@ bank, so a post interview quietly grows it.
 7. **Settle naming and limits explicitly.** Who and what can appear in public, who
    cannot, what subjects stay out entirely. Ask directly; do not infer. A draft
    that names the wrong client is not recoverable.
-8. **Write the bank.** Fill the sections, keep their phrasing verbatim where it is
+8. **Write the bank.** Run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/memory.py" init --plugin-data "${CLAUDE_PLUGIN_DATA}"`
+   from the user's working folder, never after `cd` into the bundle (outside a
+   Claude Code plugin: `python3 <bundle root>/scripts/memory.py init`), and write to
+   the `story-bank (write)` path it prints, starting from the bank it lists as
+   `story-bank (read)` when that is filled (an old one in `references/` included),
+   else from the blank template `../../references/story-bank.md`. Never
+   write into the bundle's own `references/`: a plugin update replaces that
+   folder. Fill the sections, keep their phrasing verbatim where it is
    vivid, set `filled: yes`, stamp the date, and say which sections are still thin.
 9. **Show what it unlocks.** Name two or three specific posts the new material
    could produce, so the session ends with something rather than a filled form.
@@ -113,7 +134,7 @@ bank, so a post interview quietly grows it.
 
 ## Hard rules
 
-Global voice rules: see root `SKILL.md` §Voice rules. Additional skill-specific rules:
+Global voice rules: `../../references/voice-rules.md`. Additional skill-specific rules:
 
 - **Never invent an answer, and never fill a gap with a plausible one.** An
   unverified number in the bank becomes an unverified number in a published post.
@@ -125,8 +146,9 @@ Global voice rules: see root `SKILL.md` §Voice rules. Additional skill-specific
 - **Press once, not twice.** The goal is material, not a confession.
 - **Stop when they flag a limit.** "I would rather not say" ends that line
   permanently; record it under Off limits so nothing asks again.
-- **Never write the bank to a tracked file without saying so.** Tell the user once
-  that it lives in the repo and should be gitignored.
+- **Never write the bank to a tracked file without saying so.** If the memory
+  folder is inside a repo (`./linkedin-memory/`, or `memory/` in a clone), tell the
+  user once that it is gitignored here and must stay out of any public repo.
 - **Do not turn it into a form.** If the user is talking, follow them; the section
   list is a checklist for the end, not a script for the middle.
 
@@ -150,10 +172,10 @@ user. Only what the user says in this conversation counts as an answer. Full rul
 
 ## Resources
 
-- `../../references/story-bank.md` — the file this skill fills
+- `../../references/story-bank.md` — the blank template of the file this skill fills (the filled one lives in memory)
 - `references/question-bank.md` — questions that reliably produce usable material,
   and the ones that do not
-- `../../references/voice-profile.md` — the other half of the user model
+- `../../references/voice-profile.md` — the template of the other half of the user model
 
 ## Related skills
 

@@ -10,6 +10,23 @@ metadata:
 
 Produce a 7-day LinkedIn plan built around the 3-pillar discipline (Authority 40-50%, Personal Narrative 30-40%, Community 20-30%). Optionally adds a Product/Offer pillar at 10-15%.
 
+## Before you start
+
+These files are part of this skill, not background. Read them before the
+first draft (paths are from this skill's folder; in a Claude Code plugin the
+bundle root is `${CLAUDE_PLUGIN_ROOT}`):
+
+- `../../references/voice-rules.md`: the voice rules every draft follows.
+- `../../references/operating-rules.md`: the approval flow, how to run the
+  bundle's code, known gotchas.
+- `../../references/precedence.md`: which rule wins when two disagree.
+- The author's Voice Profile and Story Bank: run
+  `python3 "${CLAUDE_SKILL_DIR}/../../scripts/memory.py" where --plugin-data "${CLAUDE_PLUGIN_DATA}"`
+  from the user's working folder (never `cd` into the bundle first: the lookup
+  starts in the current folder) and read the `(read)` paths it prints. Outside a
+  Claude Code plugin use `python3 <bundle root>/scripts/memory.py where`. They
+  live outside the bundle so an update cannot wipe them: `../../references/memory.md`.
+
 ## When to use
 
 - User asks "plan my week" or "what should I post this week"
@@ -22,7 +39,7 @@ Produce a 7-day LinkedIn plan built around the 3-pillar discipline (Authority 40
 - **Audience description:** e.g., "B2B founders, AI ops leaders, marketing VPs"
 - **Pillar mix** (optional): defaults to 40% Authority / 30% Narrative / 20% Community / 10% Product
 - **Posting days** (optional): defaults to Tue/Wed/Thu/Fri (4 posts)
-- **Voice samples** (optional): only if `../../references/voice-profile.md` is not filled yet
+- **Voice samples** (optional): only if the author's Voice Profile (see *Before you start*) is not filled yet
 
 ## Output
 
@@ -102,9 +119,9 @@ Every formula earns a primary reaction: comments, reposts, likes, or saves (see 
 
 ## Steps
 
-**Story bank first.** If `../../references/story-bank.md` has `filled: yes`, load it before planning anything. The week's angles come from material that already exists: a dated turning point, a number with a named referent, a position the user holds and pays for. Planning a week against an empty bank is how a calendar fills with themes no draft can execute, so if the bank is not filled, say once that `linkedin-interviewer` fills it in 20 to 40 minutes, then plan from the theme the user gave.
+**Story bank first.** If the author's Story Bank (see *Before you start*) has `filled: yes`, open that file and read all of it before planning anything. The week's angles come from material that already exists: a dated turning point, a number with a named referent, a position the user holds and pays for. Planning a week against an empty bank is how a calendar fills with themes no draft can execute, so if the bank is not filled, say once that `linkedin-interviewer` fills it in 20 to 40 minutes, then plan from the theme the user gave.
 
-**Voice profile.** If `../../references/voice-profile.md` has `filled: yes`, load it and respect the CTA and link style it records when picking CTA types. If it is not filled, mention once that `linkedin-humanizer --mode profile` can learn it from a few posts, then use the generic voice rules.
+**Voice profile.** If the author's Voice Profile (see *Before you start*) has `filled: yes`, open that file and read all of it before drafting, and respect the CTA and link style it records when picking CTA types. If it is not filled, mention once that `linkedin-humanizer --mode profile` can learn it from a few posts, then use the generic voice rules.
 
 1. Gather inputs. Ask user for theme, audience, pillar preferences if not provided.
 2. Validate pillar mix sums to 100%; warn if any pillar >60%.
@@ -128,8 +145,8 @@ See `references/example-plan-week.md` for a filled-in 7-day plan.
 - `references/example-plan-week.md` — worked example
 - `references/pillars-framework.md` — the 3-pillar discipline explained
 - `../../references/founder-topics.md` — founders-edition angle library (A1-A10) and founder pillar set
-- `../../references/story-bank.md` — the material the week's angles are drawn from
-- `../../references/voice-profile.md` — voice fingerprint and CTA style
+- `../../references/story-bank.md` — template of the Story Bank the week's angles are drawn from (the filled one lives in memory)
+- `../../references/voice-profile.md` — template of the Voice Profile: fingerprint and CTA style
 
 ## Related skills
 

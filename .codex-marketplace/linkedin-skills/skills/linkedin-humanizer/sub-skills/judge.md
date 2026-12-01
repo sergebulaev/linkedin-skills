@@ -10,7 +10,11 @@ Memory files and settings: `../../../references/memory.md`.
 
 ## Clean context, by surface
 
-Build the brief once, from the bundle root: `python3 scripts/judge.py prompt --draft draft.md`
+Build the brief once, from the user's working folder (never after `cd` into the
+bundle: the memory lookup starts in the current folder):
+`python3 "<bundle root>/scripts/judge.py" prompt --draft draft.md --plugin-data "<CLAUDE_PLUGIN_DATA path>"`
+(the path the humanizer's *Before you start* block shows; the shell does not
+set that variable, and without it a plugin install judges against no rubric)
 (or `lib.judge.build_prompt(draft, rules, gold, settings)`). It carries the
 active rules, the newest gold posts, the statistics and the draft, and nothing
 from the drafting conversation. Then:
@@ -31,8 +35,8 @@ and refuse a `--memory` folder that does not exist.
 One JSON object (shape in the brief): issues with rule id, severity, the exact
 quoted words and a fix; voice scores 1-5 on rhythm, vocabulary, stance,
 structure and specificity; an overall score out of 10; the three edits that
-would help most. Read it with `python3 scripts/judge.py check --verdict
-answer.txt --round N` (the round is required) or
+would help most. Read it with `python3 "<bundle root>/scripts/judge.py" check --verdict
+answer.txt --round N --plugin-data "<CLAUDE_PLUGIN_DATA path>"` (the round is required) or
 `lib.judge.parse_verdict(answer, rules)`. Severity is taken from **rubric.md**
 by rule id, not from the judge's label: a cited severe rule is severe even if
 the judge called it mild, and `general`, `stats` or an unknown id is mild. An
@@ -80,7 +84,7 @@ Top fixes: 1) ... 2) ... 3) ...
 
 ## Hard rules
 
-Global voice rules: see root `SKILL.md` §Voice rules. For this mode:
+Global voice rules: `../../../references/voice-rules.md`. For this mode:
 
 - The judge does not rewrite. It lists.
 - A problem no rubric rule covers is `general` and at most mild: the judge

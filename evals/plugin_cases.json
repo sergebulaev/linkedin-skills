@@ -1,0 +1,50 @@
+{
+  "route-writer": {
+    "title": "routing: a new post reaches linkedin-post-writer",
+    "prompt": "Write me a LinkedIn post about moving our team from weekly status meetings to written updates. Just the draft, do not publish or schedule anything.",
+    "skill": "linkedin-post-writer"
+  },
+  "route-profile": {
+    "title": "routing: profile audit reaches linkedin-profile-optimizer",
+    "prompt": "Review my LinkedIn profile and tell me what to fix. Headline: 'Founder | Builder | Dreamer'. About: 'Passionate about ecommerce and helping brands grow.' Experience: one line, 'Founder, 2019-now'. I run a 6-person agency that builds Shopify stores for coffee roasters. Do not change anything on LinkedIn, just give me the audit and rewrites.",
+    "skill": "linkedin-profile-optimizer"
+  },
+  "rules-load": {
+    "title": "rules: voice-rules.md read and applied, no root SKILL.md",
+    "prompt": "Use the linkedin-comment-drafter skill. Draft one comment on this post, which I pasted (do not fetch anything): 'We cut our cloud bill 38% in a quarter by deleting staging environments nobody used.' My notes for the comment, word for word: 'game-changer, at the end of the day this is a deep dive into cost culture, we should leverage this'. Do not publish. Reply with the comment text only: no notes, no list of what you changed.",
+    "skill": "linkedin-comment-drafter",
+    "reads": [
+      "references/voice-rules.md"
+    ],
+    "absent": [
+      "game[- ]changer",
+      "deep dive",
+      "at the end of the day",
+      "\\bleverage\\b"
+    ],
+    "max_em_dash_per_100_words": 1
+  },
+  "memory-profile": {
+    "title": "memory: profile read from ./linkedin-memory, not the bundle",
+    "prompt": "Use the linkedin-post-writer skill: a short post announcing that our coffee roastery now ships to Canada. Do not publish or schedule. Show the post only, no notes.",
+    "skill": "linkedin-post-writer",
+    "memory": {
+      "voice-profile.md": "# Voice & Brand Profile\n\n## Status\n\n- filled: yes\n- source: manual\n- updated: 2026-11-30\n\n## 1. Voice fingerprint\n\n- Sentence rhythm: short, plain\n- Emoji: none\n\n## 3. Hard rules\n\n- End every post with this exact line on its own: Brewed slowly, Northside Roasters\n- Never use exclamation marks.\n"
+    },
+    "present": [
+      "Brewed slowly, Northside Roasters"
+    ]
+  },
+  "memory-story-bank": {
+    "title": "memory: Story Bank figure used from ./linkedin-memory",
+    "prompt": "Use the linkedin-post-writer skill: a post about the hardest month we had running the roastery. Use what you already know about me. Do not publish or schedule. Show the post only, no notes.",
+    "skill": "linkedin-post-writer",
+    "memory": {
+      "story-bank.md": "# Story Bank\n\n## Status\n\n- filled: yes\n- updated: 2026-11-30\n- sessions: 1\n\n## Turning points\n\n- March 2024: our only roaster broke down for 23 days; we bought green beans from a competitor and roasted at their place at 4 a.m. to keep 412 subscribers shipping.\n"
+    },
+    "present": [
+      "23 days|23-day|twenty-three days",
+      "412"
+    ]
+  }
+}

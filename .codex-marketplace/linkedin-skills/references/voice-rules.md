@@ -8,6 +8,14 @@
 4. **Sentence starts can be lowercase** (natural voice), but names inside are always capitalized.
 5. **Don't mention the user's own product by name** in comments on third-party posts. Describe what they do instead ("our AI content system", "the platform we're building").
 
+6. **Specific numbers beat adjectives.** `47%` beats `significant`, "in 28 days" beats "fast".
+7. **One sharp insight plus a conversation hook** beats three vague points, in a comment and in a post.
+
+## Length and the fold
+
+- Posts: 900-1,300 characters is the sweet spot. Comments: 200-350.
+- The hook lives in the first 210 characters, before "... see more" on mobile.
+
 ## Vocabulary blacklist
 
 Never use in comments:

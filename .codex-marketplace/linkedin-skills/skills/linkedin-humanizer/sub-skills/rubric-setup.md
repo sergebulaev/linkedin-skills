@@ -21,7 +21,7 @@ help, each with the source it came from (notes, a transcript, an article,
 an earlier thread). For each pair run
 `lib.grounding.source_coverage(source, post)`: what they kept, what they cut,
 what they added that the source does not say, and whether they reordered.
-Then `python3 scripts/voice_stats.py --draft <post> --gold <the other posts>`
+Then `python3 "<bundle root>/scripts/voice_stats.py" --draft <post> --gold <the other posts>`
 for the numbers the posts share.
 
 No sources for (b)? The posts alone still give rhythm, vocabulary and layout
@@ -83,7 +83,7 @@ hand, and where it is (`memory: <path>`).
 
 ## Hard rules
 
-Global voice rules: see root `SKILL.md` §Voice rules. For this mode:
+Global voice rules: `../../../references/voice-rules.md`. For this mode:
 
 - Every proposed rule names the observation it rests on. No observation, no rule.
 - A guess about why never becomes a rule by itself, and is labelled a guess.

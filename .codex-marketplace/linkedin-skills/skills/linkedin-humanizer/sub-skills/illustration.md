@@ -37,7 +37,7 @@ media. Runs on any agent (Claude Code, Codex, OpenClaw).
    style, palette. Default to a clean, non-literal, professional editorial look
    unless the Voice & Brand Profile §6 sets a `Visual style default`. Do NOT try
    to render the post's words inside the art (see overlay below).
-3. **Apply brand overlay (if profile has it).** Read `../../../references/voice-profile.md`
+3. **Apply brand overlay (if profile has it).** Read the author's Voice Profile (the `voice-profile (read)` path from `scripts/memory.py where`, `../../../references/memory.md`)
    §6 Brand assets. If a handle, brand color, or logo is set, pass an `overlay`
    so the text/logo is composited pixel-exact (crisp even on a cheap model):
    ```python
@@ -125,7 +125,10 @@ r = brand_logo("path/to/logo.png", name="acme-mark")
 # -> {"backend": "pixfaro", "logo": {"id": "logo_...", ...}}
 ```
 
-- Save the returned `logo_id` under "Logo" in the Voice & Brand Profile §6,
+- Save the returned `logo_id` under "Logo" in the Voice & Brand Profile §6, in
+  the `voice-profile (write)` file `scripts/memory.py where` prints (copy the
+  current profile there first if it is read from elsewhere; never edit the copy
+  inside the bundle),
   then use `overlay={"logo_id": "<id>", "position": "bottom-right"}`.
 - Constraints: transparent PNG, ≤1MB, ≤2048px per side, ≤10 per account.
 - Upload needs a **full-scope** key. On a generate-scope key the call returns

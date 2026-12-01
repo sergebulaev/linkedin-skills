@@ -120,8 +120,9 @@ class RootActorTable(unittest.TestCase):
     """
 
     #: Both documents carry the same table, and only one of them was fixed the
-    #: first time. README is where a new user actually looks.
-    TABLES = ("SKILL.md", "README.md")
+    #: first time. README is where a new user looks; operating-rules.md is what
+    #: the skills read (the root SKILL.md is never loaded by Claude Code).
+    TABLES = ("references/operating-rules.md", "README.md")
     ACTORS = ("POST_ACTOR", "POST_COMMENTS_ACTOR", "PROFILE_COMMENTS_ACTOR",
               "POST_ENGAGERS_ACTOR")
 
