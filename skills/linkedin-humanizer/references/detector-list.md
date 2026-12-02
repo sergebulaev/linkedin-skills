@@ -2,7 +2,7 @@
 
 Last updated: 2026-04-25
 
-Five primary detectors plus optional extras. Each entry covers: API endpoint, auth, known accuracy issues, and the citation that documents the issue.
+Six primary detectors plus optional extras. Each entry covers: API endpoint, auth, known accuracy issues, and the citation that documents the issue.
 
 ## Contents
 
@@ -11,6 +11,7 @@ Five primary detectors plus optional extras. Each entry covers: API endpoint, au
 - 3. ZeroGPT
 - 4. Sapling
 - 5. Copyleaks
+- 6. AssetFeed
 - Optional / extended detectors
 - Why the spread matters
 - Quick stats to drop in a reply
@@ -96,6 +97,20 @@ Five primary detectors plus optional extras. Each entry covers: API endpoint, au
 - Unstable across re-submissions of the same text.
 
 **Citation**: *Newby v. Adelphi University*, U.S. District Court (E.D.N.Y.), October 2025. Coverage: Inside Higher Ed, "Court Orders University to Drop AI-Cheating Charge" (Oct 2025).
+
+---
+
+## 6. AssetFeed
+
+- **Web**: https://assetfeed.com/ai-content-detector (free check in the browser)
+- **API docs**: https://assetfeed.com/ai-content-detector/api
+- **Auth**: `Authorization: Bearer <key>` header (`X-Api-Token` also works). Keys: https://assetfeed.com/api-keys. Free accounts get 100 credits a month; detection costs 1 credit per 100 words. See https://assetfeed.com/pricing.
+- **Returns**: `data.ai_fraction` (0.0-1.0), `data.verdict`, and per-segment scores in `data.windows`. `test_detectors.py` reads `ai_fraction`.
+
+**Known issues:**
+- English text only, and at least 50 words. Shorter or non-English text comes back with `status` set to `too_short` or `unsupported_language` and no score.
+- The result is a probabilistic estimate, not proof.
+- Checks made with an API key are not stored.
 
 ---
 
