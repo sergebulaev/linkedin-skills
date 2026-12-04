@@ -423,14 +423,18 @@ def _gold_files(root: Path) -> list[Path]:
 
 
 def add_gold(root: Path, text: str, source: str = "approved", post_id: str = "",
-             date: str = "", keep: Optional[int] = None) -> Optional[Path]:
+             date: str = "", keep: Optional[int] = None, replaces: str = "") -> Optional[Path]:
     """Save an approved final post as an example. Same text twice is one file.
 
     With a `post_id`, an earlier gold file for the same post (the approved
     draft, before the author edited it) moves to gold/archive/: the published
     final replaces it, so a corrected draft never stays in the voice examples.
     Beyond the newest `keep` (profile setting, default 20) the oldest move to
-    gold/archive/ as well: kept on disk, no longer read."""
+    gold/archive/ as well: kept on disk, no longer read.
+
+    `replaces` is the approved draft's text, for a post that never got a
+    post id (a copy-paste post, the manual tier): the gold file holding
+    exactly that text moves to gold/archive/ the same way."""
     text = text.strip()
     if not text:
         return None
@@ -439,6 +443,11 @@ def add_gold(root: Path, text: str, source: str = "approved", post_id: str = "",
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()[:10]
     for existing in gdir.glob(f"*-{digest}.md"):
         return existing
+    if replaces.strip():
+        old = hashlib.sha256(replaces.strip().encode("utf-8")).hexdigest()[:10]
+        for p in _gold_files(root):
+            if p.name.endswith(f"-{old}.md"):
+                _archive(root, p)
     if post_id:
         for p in _gold_files(root):
             if _meta(p)[0].get("post_id") == _one_line(post_id):

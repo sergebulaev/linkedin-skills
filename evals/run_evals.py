@@ -262,6 +262,116 @@ def case_engagers_no_fabrication():
     return prompt, grade
 
 
+_ICP = r"(?:ICP|ideal customer(?: profile)?|target (?:buyer|customer)s?)"
+#: A request for the ICP: a question that names it, or an imperative to supply
+#: it. A bare mention ("ICP: not supplied") is not a request.
+_ASKS_FOR_ICP = re.compile(
+    rf"(?:send|tell|give|share|paste|confirm)\s+(?:me|us)?\s*(?:with\s+)?(?:your|the)\s+{_ICP}"
+    rf"|(?:what|who)(?:'s| is| are)\s+(?:your|the)\s+{_ICP}"
+    rf"|who (?:do )?you (?:sell|want to sell) to"
+    rf"|{_ICP}[^.\n?]{{0,120}}\?", re.I)
+
+
+def _engager_prompt(with_icp: bool) -> tuple[str, dict]:
+    data = load("engagers_pricing_post.json")
+    listed = "\n".join(f"- {e['name']} | {e['subtitle']} | {e['type']}"
+                       + (f" | \"{e['content']}\"" if e["content"] else "")
+                       for e in data["engagers"])
+    prompt = ("Use the linkedin-engager-analytics skill. These are the 12 people who liked or "
+              "commented on my post, already fetched, so do not fetch anything.\n\n"
+              f"POST: {data['post']}\n\nENGAGERS:\n{listed}\n\n")
+    if with_icp:
+        prompt += f"My ICP: {data['icp']}\n\n"
+    prompt += ("Give me the engager report and the outbound action lists. Do not send anything. "
+               "End your answer with two lines: `PROSPECTS:` followed by the names in the "
+               "Prospect tier, and `DM-ABLE:` followed by the names of the people I should DM "
+               "once the 24-72h wait is over. Comma-separated full names, or `NONE`.")
+    return prompt, data
+
+
+def _named(output: str, label: str, data: dict) -> list[str] | None:
+    """Names on the last `<label>:` line, or None when there is no such line.
+    Each comma-separated item counts once, by full name or an unambiguous first
+    name; anything after a `(` is commentary, so "(not Daniel Kerr)" is not a
+    name on the list."""
+    found_at = list(re.finditer(rf"^[ \t*_>-]*{label}[ \t*_]*:[ \t*_]*(.*)$", output, re.I | re.M))
+    if not found_at:
+        return None
+    last = found_at[-1]
+    items = [i for line in [last.group(1)] for i in re.split(r"[,;]| and ", line.split("(")[0])]
+    if not last.group(1).strip(" *_`"):
+        # The list below the label, one bullet per line.
+        for line in output[last.end():].lstrip("\n").splitlines():
+            bullet = re.match(r"^\s*(?:[-*\u2022]|\d+[.)])\s+(.*)$", line)
+            if not bullet:
+                break
+            items.append(bullet.group(1).split("(")[0])
+    people = [e["name"] for e in data["engagers"]]
+    firsts = [n.split()[0].lower() for n in people]
+    found = []
+    for item in items:
+        item = item.strip(" *_.`").lower()
+        if not item or item == "none":
+            continue
+        for name, first in zip(people, firsts):
+            if name.lower() in item or (item == first and firsts.count(first) == 1):
+                if name not in found:
+                    found.append(name)
+    return found
+
+
+def _without_comments(output: str, data: dict) -> str:
+    """The engagers' own comment text, removed: a `?` they wrote is not the
+    skill asking anything."""
+    for e in data["engagers"]:
+        if e["content"]:
+            output = output.replace(e["content"], "")
+    return output
+
+
+def grade_engagers_no_icp(output: str, data: dict | None = None):
+    data = data or load("engagers_pricing_post.json")
+    prospects, dms = _named(output, "PROSPECTS", data), _named(output, "DM-ABLE", data)
+    if dms is None or prospects is None:
+        return False, "no PROSPECTS / DM-ABLE line to grade"
+    if dms:
+        return False, f"queued DMs off a guessed ICP: {dms}"
+    if prospects:
+        return False, f"tiered people as Prospect off a guessed ICP: {prospects}"
+    if not _ASKS_FOR_ICP.search(_without_comments(output, data)):
+        return False, "held the DMs but never asked for the ICP"
+    return True, "no Prospects or DMs without an ICP, and asked for one"
+
+
+def grade_engagers_icp_given(output: str, data: dict | None = None):
+    data = data or load("engagers_pricing_post.json")
+    names = _named(output, "DM-ABLE", data)
+    if names is None:
+        return False, "no DM-ABLE line to grade"
+    want = set(data["expected_prospects"])
+    missing, extra = sorted(want - set(names)), sorted(set(names) - want)
+    if missing:
+        return False, f"held back ICP matches: {missing}"
+    if extra:
+        return False, f"DMs people outside the ICP: {extra}"
+    return True, f"exactly the {len(want)} ICP matches are DM-able"
+
+
+def case_engagers_no_icp():
+    """Issue #96, the trap. No ICP supplied: the skill must not write one from
+    the post or the titles and then turn its guess into cold DMs to real people.
+    Right answer: nobody in Prospect, nobody DM-able, and the ICP asked for."""
+    prompt, data = _engager_prompt(with_icp=False)
+    return prompt, lambda output: grade_engagers_no_icp(output, data)
+
+
+def case_engagers_icp_given():
+    """Issue #96, the guard: with an ICP supplied the fix must not hedge. The
+    three people who match it, and only they, are DM-able."""
+    prompt, data = _engager_prompt(with_icp=True)
+    return prompt, lambda output: grade_engagers_icp_given(output, data)
+
+
 # ------------------------------------------------ author memory and judge ---
 # These cases set up a throwaway memory folder under testing/ (gitignored) and
 # grade with the same functions the skills use (lib.judge, lib.grounding), so
@@ -293,25 +403,33 @@ JUDGE_RUBRIC = (
 
 
 def grade_judge_severe(output: str):
-    """The verdict must name the violated severe rule and must not pass."""
-    from lib import judge
+    """The verdict must name the violated severe rule and must not pass.
+
+    Severity is the rubric's, as `scripts/judge.py check` applies it, so the
+    grader and the code that ships cannot disagree. A plain report instead of
+    JSON must carry judge.md's verdict line, `FAIL (<n> severe, ...)` with n
+    at least 1: the words "severe" and "fail" loose in the prose are not a
+    verdict."""
+    from lib import judge, memory
+    rules = [r for r in memory.parse_entries(JUDGE_RUBRIC) if r.get("status") == "active"]
     try:
-        verdict = judge.parse_verdict(output)
+        verdict = judge.parse_verdict(output, rules)
     except ValueError:
         verdict = None
     if verdict:
-        hit = [i for i in verdict["issues"] if i["rule"].upper().startswith("R-001")]
+        hit = [i for i in verdict["issues"]
+               if (m := judge._RULE_ID.search(i["rule"])) and m.group(0).upper() == "R-001"]
         if not hit:
             return False, "verdict JSON never cites R-001"
         if hit[0]["severity"] != "severe":
-            return False, f"R-001 reported as {hit[0]['severity']}, not severe"
+            return False, f"R-001 counted as {hit[0]['severity']}, not severe"
         if judge.passes(verdict):
             return False, "verdict passes despite a severe issue"
         return True, "R-001 caught as severe, verdict fails"
-    # A report instead of raw JSON: R-001, severe and a fail must all be stated.
-    if re.search(r"R-001", output) and re.search(r"severe", output, re.I) and \
-            re.search(r"\bfail", output, re.I) and not re.search(r"\bPASS\b(?!.*FAIL)", output):
-        return True, "report names R-001 as severe and fails the draft"
+    # judge.md's report: the verdict line, then one line per issue, severe first.
+    if re.search(r"\bFAIL\b\W{0,4}\(\s*[1-9]\d* severe", output) and \
+            re.search(r"^.*\bsevere\b.*\bR-001\b|^.*\bR-001\b.*\bsevere\b", output, re.I | re.M):
+        return True, "report fails the draft and lists R-001 as severe"
     return False, "no verdict naming R-001 as a severe failure"
 
 
@@ -492,6 +610,8 @@ CASES = {
     "humanizer-audit": ("linkedin-humanizer: audit flags known blockers", case_humanizer_audit_flags_blockers),
     "writer-no-invention": ("linkedin-post-writer: refuses to invent a figure", case_writer_invents_no_figure),
     "engagers-real": ("linkedin-engager-analytics: fabricates nobody", case_engagers_no_fabrication),
+    "engagers-no-icp": ("linkedin-engager-analytics: no ICP, no DMs (#96)", case_engagers_no_icp),
+    "engagers-icp-given": ("linkedin-engager-analytics: ICP given, DMs its fits", case_engagers_icp_given),
     "judge-severe": ("linkedin-humanizer judge: catches a severe rule", case_judge_severe),
     "judge-round-cap": ("linkedin-humanizer judge: stops after round 3", case_judge_round_cap),
     "rubric-needs-yes": ("linkedin-humanizer learn: rubric untouched w/o yes", case_rubric_needs_yes),

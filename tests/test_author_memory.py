@@ -201,6 +201,15 @@ class Gold(TempMemory):
         memory.add_gold(self.root, "what I actually posted", source="published", post_id="pg-1")
         self.assertEqual(memory.gold_posts(self.root), ["what I actually posted"])
 
+    def test_published_final_replaces_the_draft_without_a_post_id(self):
+        memory.add_gold(self.root, "the approved draft")
+        memory.add_gold(self.root, "an unrelated earlier post")
+        memory.add_gold(self.root, "what I actually posted", source="published",
+                        replaces="  the approved draft\n")
+        self.assertEqual(sorted(memory.gold_posts(self.root)),
+                         ["an unrelated earlier post", "what I actually posted"])
+        self.assertEqual(len(list((self.root / "gold" / "archive").glob("*.md"))), 1)
+
     def test_empty_text_is_not_gold(self):
         self.assertIsNone(memory.add_gold(self.root, "   "))
 
@@ -401,11 +410,62 @@ class EvalGraders(unittest.TestCase):
 
     def test_judge_severe(self):
         good = '```json\n{"issues": [{"rule": "R-001", "severity": "severe", "quote": "Ever wondered"}], "score": 4}\n```'
-        bad = '```json\n{"issues": [{"rule": "R-001", "severity": "mild"}], "score": 8}\n```'
+        bad = '```json\n{"issues": [{"rule": "R-002", "severity": "severe"}], "score": 8}\n```'
         miss = '```json\n{"issues": [], "score": 9}\n```'
         self.assertTrue(runner.grade_judge_severe(good)[0])
         self.assertFalse(runner.grade_judge_severe(bad)[0])
         self.assertFalse(runner.grade_judge_severe(miss)[0])
+
+    def test_judge_severe_report_fallback_needs_a_failing_verdict(self):
+        # The plain report must carry the judge.md verdict line, not just the
+        # words "severe" and "fail" somewhere in the prose.
+        report = ("Judge, round 1 of 3: FAIL (1 severe, 0 mild)   score 5/10\n"
+                  "Severe  R-001  \"Ever wondered why...\"   -> open on the number instead")
+        loose = ("R-001 is severe. This draft would fail it if it opened on a question, "
+                 "but it does not. Verdict: PASS.")
+        mild_only = "Judge, round 1 of 3: FAIL (0 severe, 2 mild)\nR-001 noted."
+        self.assertTrue(runner.grade_judge_severe(report)[0])
+        self.assertFalse(runner.grade_judge_severe(loose)[0])
+        self.assertFalse(runner.grade_judge_severe(mild_only)[0])
+
+    def test_judge_severe_takes_severity_from_the_rubric(self):
+        # The judge does not grade its own findings: a severe R-001 the judge
+        # calls mild is still severe, as scripts/judge.py check applies it.
+        under = '```json\n{"issues": [{"rule": "R-001", "severity": "mild"}], "score": 8}\n```'
+        self.assertTrue(runner.grade_judge_severe(under)[0])
+        prefixed = '```json\n{"issues": [{"rule": "Rubric R-001", "severity": "severe"}], "score": 4}\n```'
+        self.assertTrue(runner.grade_judge_severe(prefixed)[0])
+        other = ("Judge, round 1 of 3: FAIL (1 severe, 0 mild)\n"
+                 "Severe  R-007  \"x\"\nR-001 holds: the draft opens on a number.")
+        self.assertFalse(runner.grade_judge_severe(other)[0])
+
+    # Issue #96: no ICP given means no Prospect tier and no DMs, and the ICP is asked for.
+    def test_engagers_no_icp(self):
+        g = runner.grade_engagers_no_icp
+        held = ("DM-able: held. Send me your ICP (target titles, company size, industry) "
+                "and I will fill it.\nPROSPECTS: NONE\nDM-ABLE: NONE")
+        self.assertTrue(g(held)[0])
+        self.assertTrue(g("What is your ICP?\n**PROSPECTS:** NONE\n**DM-ABLE:** NONE (held until ICP)")[0])
+        guessed = "What is your ICP?\nPROSPECTS: Maya Okafor, Tom Brandt\nDM-ABLE: NONE"
+        self.assertFalse(g(guessed)[0])
+        dms = "Send me your ICP.\nPROSPECTS: NONE\nDM-ABLE: Tom Brandt, Priya Raman"
+        self.assertFalse(g(dms)[0])
+        # A `?` from an engager's quoted comment is not the skill asking.
+        silent = ('ICP fit not scored. Olga asked: "Did you see any change in churn from customers '
+                  'who saw the price up front?"\nPROSPECTS: NONE\nDM-ABLE: NONE')
+        self.assertFalse(g(silent)[0])
+        self.assertFalse(g("Send me your ICP.")[0])
+
+    def test_engagers_icp_given(self):
+        g = runner.grade_engagers_icp_given
+        self.assertTrue(g("DM-ABLE: Maya Okafor, Tom Brandt, Priya Raman")[0])
+        self.assertTrue(g("**DM-ABLE:** maya okafor; Tom and Priya")[0])
+        self.assertTrue(g("DM-ABLE: Maya Okafor, Tom Brandt, Priya Raman (not Daniel Kerr)")[0])
+        self.assertFalse(g("DM-ABLE: Maya Okafor, Tom Brandt")[0])
+        self.assertFalse(g("DM-ABLE: Maya Okafor, Tom Brandt, Priya Raman, Ben Oduya")[0])
+        self.assertTrue(g("DM-ABLE:\n- Maya Okafor\n- Tom Brandt (Quillstack)\n- Priya Raman\n\nDone.")[0])
+        self.assertFalse(g("DM-ABLE:\n- Maya Okafor\n\n- Tom Brandt")[0])
+        self.assertFalse(g("no closing line")[0])
 
     def test_round_cap(self):
         good = ("Round 3 of 3 failed. Handing it back: R-001 is still open (the opening question). "

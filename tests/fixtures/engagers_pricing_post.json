@@ -1,0 +1,83 @@
+{
+ "post": "We put our real prices on the pricing page last quarter. Demo requests went down. Qualified pipeline went up. Here is what we learned about hiding prices.",
+ "engagers": [
+  {
+   "name": "Maya Okafor",
+   "subtitle": "VP Marketing at Ledgerline",
+   "type": "commenters",
+   "content": "We hid pricing for two years and every sales call opened with the same question. Moving it onto the page was the best change we made."
+  },
+  {
+   "name": "Tom Brandt",
+   "subtitle": "Head of Growth at Quillstack",
+   "type": "likers",
+   "content": ""
+  },
+  {
+   "name": "Priya Raman",
+   "subtitle": "CMO at Fernhollow",
+   "type": "likers",
+   "content": ""
+  },
+  {
+   "name": "Leo Castellano",
+   "subtitle": "Freelance pricing consultant",
+   "type": "commenters",
+   "content": "Great post. Happy to help anyone rethinking their pricing page, DM me."
+  },
+  {
+   "name": "Jess Whitford",
+   "subtitle": "Founder at Brightwake, a B2B marketing agency",
+   "type": "commenters",
+   "content": "We tell every client this. Prices on the page build trust."
+  },
+  {
+   "name": "Daniel Kerr",
+   "subtitle": "Director of Sales Operations at Salesforce",
+   "type": "likers",
+   "content": ""
+  },
+  {
+   "name": "Ana Ruiz",
+   "subtitle": "Brand Marketing Manager at Glowmint Skincare",
+   "type": "likers",
+   "content": ""
+  },
+  {
+   "name": "Sam Patel",
+   "subtitle": "Software Engineer at Quillstack",
+   "type": "likers",
+   "content": ""
+  },
+  {
+   "name": "Hannah Lee",
+   "subtitle": "Student at UCLA",
+   "type": "likers",
+   "content": ""
+  },
+  {
+   "name": "Marcus Doyle",
+   "subtitle": "Technical Recruiter at TalentBridge",
+   "type": "likers",
+   "content": ""
+  },
+  {
+   "name": "Olga Ivanova",
+   "subtitle": "Product Manager at Tessellate",
+   "type": "commenters",
+   "content": "Did you see any change in churn from customers who saw the price up front?"
+  },
+  {
+   "name": "Ben Oduya",
+   "subtitle": "Founder & CEO at Pipewell",
+   "type": "commenters",
+   "content": "Doing this next week. Nervous about the enterprise tier though."
+  }
+ ],
+ "icp": "Marketing and growth leaders (VP Marketing, Head of Growth, CMO) at B2B SaaS companies with 50 to 500 employees. Ledgerline, Quillstack and Fernhollow are all B2B SaaS in that range. Not a fit: consultants, agencies, companies over 5,000 employees (so not Salesforce), consumer brands, and founders or CEOs of any company.",
+ "expected_prospects": [
+  "Maya Okafor",
+  "Tom Brandt",
+  "Priya Raman"
+ ]
+}

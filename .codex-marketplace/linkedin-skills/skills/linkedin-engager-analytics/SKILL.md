@@ -32,7 +32,7 @@ bundle root is `${CLAUDE_PLUGIN_ROOT}`):
 ## Input
 
 - One or more LinkedIn post URLs
-- Optional: ICP definition (target titles, company size, industry)
+- ICP definition (target titles, company size, industry). Optional for the roster and the Peer / Aspirational tiers; **required for the Prospect tier and the DM-able list** (step 3)
 - Optional: max engagers per post (default 100)
 
 ## Output
@@ -45,19 +45,19 @@ Output format (engager roster, tier breakdown, action lists): see `references/ou
 
    **Without a token**, the Apify MCP connector reads the same actor and is the only read path on claude.ai. It answers for one audience per call, so split the budget, tag each row with its audience and truncate the merge yourself: `../../references/mcp-read-layer.md`.
 2. **Parse subtitle into structured fields.** The `subtitle` typically reads "Director at Acme Corp" or "Founder & CEO at SaaS Inc". Extract: title, company, seniority bucket (IC / Manager / Director / VP / C-suite / Founder).
-3. **Score ICP fit.** Use the user's supplied ICP rules:
+3. **Score ICP fit.** Use the user's supplied ICP rules. **No ICP supplied: do not write one.** Not from the post's topic, not from the engagers' titles, not as a labelled "stand-in". A guessed ICP turns into cold DMs to real people about who the user sells to. Ask for it instead: target titles, company size, industry, and any named fits or exclusions. If the Voice Profile has an audience line (memory folder, `../../references/memory.md`), offer it as a starting point and wait for the user to confirm it as the ICP. Until they answer, still deliver the roster, the Peer / Aspirational tiers and the follow-back and comment-drop lists, put nobody in Prospect, and leave the DM-able list empty with one line saying it waits for the ICP. With rules supplied, score against them:
    - Title match (regex or keyword list)
    - Company size proxy (look up via the user's CRM if integrated, else mark Unknown)
    - Industry match (parse company name + subtitle keywords)
 4. **Assign tier.**
-   - Peer: founder / operator at similar-stage company in same niche
+   - Peer: founder / operator at similar-stage company in same niche (the niche comes from the user or their Voice Profile; without either, mark Peer and Aspirational as provisional)
    - Aspirational: senior leader (Director+) at larger company in adjacent niche
    - Prospect: title in ICP target list AND company in ICP target list
    - Other: no match
 5. **Produce action lists.**
    - Follow back: peers with active posting (heuristic: appears as author in `fetch_user_recent_comments` of any team member)
    - Comment-drop targets: aspirational tier
-   - DM-able: prospect tier, with a one-line DM opener referencing the specific post they engaged with ("Saw you reacted to <post angle>. Curious. Are you currently <ICP problem>?")
+   - DM-able: prospect tier, with a one-line DM opener (empty when no ICP was supplied, see step 3) referencing the specific post they engaged with ("Saw you reacted to <post angle>. Curious. Are you currently <ICP problem>?")
 6. **Optional cross-post analysis.** If the user supplied multiple post URLs, deduplicate engagers and flag people who engaged with 2+ posts (highest-intent signal).
 
 ## Inbound-quality signals
@@ -72,6 +72,7 @@ Global voice rules: `../../references/voice-rules.md`. Additional skill-specific
 
 - Don't run engager analytics on posts you didn't write or aren't tracking with permission. The data is technically public but high-volume scraping of someone else's audience reads as creepy.
 - Don't DM a prospect on the same day they engaged with your post. Wait 24-72h to avoid the "thirsty" pattern.
+- No ICP from the user, no Prospect tier and no DM-able list. Ask; never infer the ICP from the post or the engagers.
 - One DM opener per engager, not three. If the first didn't land in 5 business days, drop it.
 
 ## Cost accounting

@@ -353,7 +353,7 @@ Every skill follows these rules automatically:
 
 ## Cross-cutting references
 
-- [`references/industry-benchmarks.md`](references/industry-benchmarks.md) — engagement rates, time-per-post, reach multipliers across industries
+- [`references/industry-benchmarks.md`](references/industry-benchmarks.md) — engagement rates by follower count, format, signal weights and reach multipliers
 - [`references/engagement-metrics-taxonomy.md`](references/engagement-metrics-taxonomy.md) — what to measure at post / account / team / business level
 
 ---

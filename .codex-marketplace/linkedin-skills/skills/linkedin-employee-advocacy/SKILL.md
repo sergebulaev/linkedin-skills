@@ -54,10 +54,9 @@ bundle root is `${CLAUDE_PLUGIN_ROOT}`):
 ## Benchmarks
 
 - **Launch target:** team posting within **14 days**
-- **Active team size benchmark:** 8-11 members
-- **Output benchmark:** 70+ posts/week (at 8 members) or 3-5 posts/member/week
+- **Output benchmark:** 3-5 posts/member/week for the active core
 - **Per-post time budget:** 5 minutes
-- **Team touchpoint math:** 11 people × 3 posts/week × 300 min impressions = **40,000 monthly touchpoints** baseline
+- **Team reach math (per week):** members × posts/week × each member's median impressions per post. Use the team's own medians after the first month, not another company's numbers
 - **Employee vs. brand page:** 8x more engagement, 6-8x more reach on personal posts
 
 ## 14-day launch playbook

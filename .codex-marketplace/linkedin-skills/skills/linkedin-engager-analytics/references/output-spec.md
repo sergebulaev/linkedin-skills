@@ -23,14 +23,24 @@ Canonical sample outputs for the engager-analytics report. See `SKILL.md` for th
 
 - **Follow back** (peers worth reciprocal engagement): top 5 by activity
 - **Comment-drop targets** (aspirational creators with their own posts): top 5
-- **DM-able prospects** (with the rationale): top 5 with one-line opener seed
+- **DM-able prospects** (with the rationale): top 5 with one-line opener seed. Only when the user supplied an ICP; without one this list reads "Held: send me your ICP (target titles, company size, industry) and I will fill it", and the Prospect count is 0
 
 ## Example run
 
-> Input: analyze engagers on https://www.linkedin.com/posts/<author>_..., max 100
+> Input: analyze engagers on https://www.linkedin.com/posts/<author>_..., max 100.
+> ICP: Director+ in marketing or RevOps at B2B SaaS, 50-500 employees
 
 > Output:
 > - 50 commenters fetched ($0.25)
 > - Tier split: 6 Peer / 14 Aspirational / 18 Prospect / 12 Other
 > - 3 cross-post engagers detected (also engaged with my post 2 weeks ago)
 > - Top 5 DM-able prospects with one-line openers attached
+
+## Example run without an ICP
+
+> Input: analyze engagers on https://www.linkedin.com/posts/<author>_..., max 100
+
+> Output:
+> - 50 commenters fetched ($0.25)
+> - Tier split: 6 Peer / 14 Aspirational / 0 Prospect / 30 Other (no ICP supplied)
+> - DM-able prospects: held. "Send me your ICP (target titles, company size, industry, any named fits or exclusions) and I will fill this list."

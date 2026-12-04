@@ -1,22 +1,13 @@
 # Industry Benchmarks — LinkedIn Content (2026)
 
-Published benchmarks from Co.Actor customer data and public research.
-Use these when calibrating whether a post/program is underperforming or within band.
+Published benchmarks from public research. Use these when calibrating whether a
+post or program is underperforming or within band.
 
-## Vertical benchmarks
-
-| Industry | Metric | Value | Timeframe | Notes |
-|---|---|---|---|---|
-| Healthcare / Pharma content | Engagement rate YoY lift | +37% | 12 months | SciencePOD case; 227 posts |
-| Healthcare / Pharma content | Reactions YoY | +21% | 12 months | |
-| Immigration / specialty law | Time-per-post reduction | 60 min → 10 min (6x) | 3-month trial | Cohen, Tucker & Ades |
-| Enterprise IT (founder) | Annual impressions | 215,000 | 1 year | Customertimes founder |
-| Enterprise IT (founder) | Peak month impressions | 40,000 | Single month | |
-| Enterprise IT (team) | Min impressions per post | 300 | Baseline | 11-person team |
-| Enterprise IT (team) | Team touchpoints/month | 40,000 | 11 ppl × 3/wk | |
-| Enterprise IT (team) | Time per post | 20-25 min | With Co.Actor | |
-| SaaS / AI analytics | Time-per-post reduction | 50-80 min → 5-6 min (10-14x) | Per session | Finsi |
-| SaaS / AI analytics | Batch output | 5-7 posts in 30-45 min | One session | |
+These are population figures. The better yardstick for one author is their own
+median over their last 20 or more posts: compare a post to that first, and use
+the bands below only when there is no history yet. This file carries no
+per-company case figures, on purpose: a single account's numbers do not
+generalise, and they belong to the account.
 
 ## Engagement rate benchmarks by follower count
 
@@ -67,7 +58,7 @@ Use these when calibrating whether a post/program is underperforming or within b
 | Metric | Value |
 |---|---|
 | Employee post vs brand-page post | 8x engagement, 6-8x reach |
-| 11-person team at 3 posts/week | 40,000 monthly touchpoints |
+| Team reach estimate (per week) | members × posts per week × your median impressions per post |
 | Team launch target | 14 days from decision to first posts |
 | Per-post time (with AI assistance) | 5 minutes |
 | Review SLA (brand-safe workflows) | <4 business hours |
@@ -91,4 +82,4 @@ Use these when calibrating whether a post/program is underperforming or within b
 
 ---
 
-*All numbers sourced from Co.Actor customer stories, AuthoredUp 2026 reports, and 360Brew paper (arXiv 2501.16450). Update quarterly.*
+*Numbers sourced from AuthoredUp 2026 reports, the 360Brew paper (arXiv 2501.16450) and public practitioner research. The team / advocacy rows are vendor-reported program figures: directional, not independent measurement. Update quarterly.*

@@ -1,6 +1,6 @@
 # Employee Advocacy — Four Operating Principles
 
-Source: https://co.actor/use-cases/marketing-teams + 2026 practitioner research
+Source: vendor-reported advocacy-program figures and 2026 practitioner research. Treat the numbers as directional, not as independent measurement.
 
 ## 1. Scale authentically
 
@@ -40,7 +40,7 @@ Per-post time budget: **5 minutes**. Anything more and the program dies by week 
 - Approval workflow is async and <4h SLA
 - Mobile posting is a first-class path (not desktop-only)
 
-**Math:** 5 min/post × 3 posts/week × 11 people = **2.75 hrs total team time per week** for full program output.
+**Math:** 5 min/post × 3 posts/week × 10 people = **2.5 hrs total team time per week** for full program output.
 
 ## 4. Prove ROI
 
@@ -61,11 +61,10 @@ Track team reach, engagement, and pipeline impact. Without attribution, the prog
 ## Benchmarks (2026)
 
 - Launch → first team post: **14 days** target
-- Active team size: **8-11** members for meaningful output
-- Team output: **70+ posts/week** at 8 members (~10 per person per 4 weeks)
+- Team output: **3-5 posts/member/week** for the active core
 - Per-post time: **5 min** max
-- Team touchpoints: **40,000/month** at 11 people × 3 posts/week
-- Per-post impression floor: **300** (anything lower, audit profile/hook)
+- Team reach per week: members × posts/week × each member's median impressions per post (measure, don't borrow)
+- Per-post impression floor: set from each member's own first-month median; a post far below it means audit profile and hook
 - Employee vs. brand page: **8x engagement**, **6-8x reach**
 
 ## Example team config
@@ -88,9 +87,9 @@ team:
     cadence: 4 posts/week
     review: 4h SLA
     pillars: [industry analysis, frameworks]
-  ... (5 more team members)
+  ... (4 more team members, 3 posts/week each)
 
-weekly_output: 23 posts total from 8 members
-weekly_time_cost: 1.9 hours
-target_team_reach: 15,000 impressions/week (growing toward 40,000/month)
+weekly_output: 24 posts total from 8 members
+weekly_time_cost: 2 hours
+target_team_reach: set after month one from the team's own medians
 ```
