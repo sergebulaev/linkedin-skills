@@ -6,7 +6,7 @@ Pipes any text through 5+ AI detectors at once and prints how badly they disagre
 
 This is the one skill in the bundle that sends your text to someone else. Every detector
 here is a hosted API, so running it uploads the draft, in full, to whichever services you
-have keys for: GPTZero, Originality.ai, ZeroGPT, Sapling, Copyleaks, Hive, QuillBot,
+have keys for: GPTZero, Originality.ai, ZeroGPT, Sapling, Copyleaks, AssetFeed, Hive, QuillBot,
 Writer and Scribbr. Nothing else in this bundle does that. Drafting, scrubbing, auditing
 and profile-building all happen locally, and publishing goes only to Publora.
 
@@ -92,7 +92,7 @@ cat draft.txt | python3 scripts/test_detectors.py --stdin
 
 Most detectors gate their API behind paid plans. The script supports three modes:
 
-1. **API mode** — copy `../scripts/detectors.env.example` to `.env` and fill the keys you have (`GPTZERO_API_KEY`, `ORIGINALITY_API_KEY`, `ZEROGPT_API_KEY`, `SAPLING_API_KEY`, `COPYLEAKS_API_KEY` + `COPYLEAKS_EMAIL`). Detectors with valid keys run automatically; missing-key detectors are dropped from the report.
+1. **API mode** — copy `../scripts/detectors.env.example` to `.env` and fill the keys you have (`GPTZERO_API_KEY`, `ORIGINALITY_API_KEY`, `ZEROGPT_API_KEY`, `SAPLING_API_KEY`, `COPYLEAKS_API_KEY` + `COPYLEAKS_EMAIL`, `ASSETFEED_API_KEY`). Detectors with valid keys run automatically; missing-key detectors are dropped from the report.
 2. **Manual paste mode** (`--manual`) — opens each detector's web UI, prompts the user to paste the score back. Slower but free, and captures detectors with no API.
 3. **Demo mode** (`--demo`) — offline. Returns deterministic canned scores derived from a hash of the input. No API calls, no keys needed. Use to smoke-test the workflow or to demonstrate the divergence pattern without spending API credit.
 
