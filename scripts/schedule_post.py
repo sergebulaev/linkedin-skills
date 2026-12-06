@@ -67,7 +67,11 @@ def main() -> int:
     if not args.file:
         ap.error("--file is required")
 
-    text = Path(args.file).read_text(encoding="utf-8").strip()
+    try:
+        text = Path(args.file).read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError) as e:
+        print(f"✗ cannot read draft file {args.file!r}: {e}", file=sys.stderr)
+        return 2
     if not text:
         print("✗ draft file is empty", file=sys.stderr)
         return 2
