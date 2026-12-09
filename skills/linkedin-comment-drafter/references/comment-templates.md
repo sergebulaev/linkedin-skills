@@ -2,6 +2,8 @@
 
 Each template has a fill-in skeleton, a psychological reason it works, and a real example from the reference library.
 
+Use these structures to shape a comment, not to manufacture the author's identity or experience. **Grounding gate:** T2, T3, T4, and any sales/expertise template require a concrete, relevant example or observation explicitly supplied by the user in the current conversation or in their Story Bank. A role, industry, company type, or request to "sound firsthand" is not evidence. If there is no example, choose T1, T5, T6, or T7 and stay with the source post's facts and clearly framed reasoning. Do not invent an anecdote, client, team, metric, date, or operational observation. Do not present inferred buyer or market behavior as something observed. Numbers about the user's own work must come from the user or Story Bank; figures in the source post must remain attributed to the post.
+
 ## Contents
 
 - T1 - Missing-Piece
@@ -39,7 +41,7 @@ when [their-condition], the real differentiator is [specific-skill], not [their-
 
 ## T2 — Answer-the-Closing-Question
 
-**When to use:** The post ends with a question. Any question.
+**When to use:** The post ends with a question, and the user or Story Bank provides a relevant concrete example or number. A closing question on its own is not permission to invent a firsthand answer.
 
 **Skeleton:**
 ```
@@ -56,6 +58,8 @@ when [their-condition], the real differentiator is [specific-skill], not [their-
 ---
 
 ## T3 — Data-First
+
+**When to use:** The user or Story Bank contains the data and firsthand observation. Never invent a population size, proportion, date, result, or trend to fill this template.
 
 **Skeleton:**
 ```
@@ -74,6 +78,8 @@ the [old-assumption] broke around [date/event]. [new-rule].
 ---
 
 ## T4 — Practitioner Observation
+
+**When to use:** Only when the user or Story Bank contains evidence they actually operated or observed the system being described. The system's behavior cannot be presented as the user's firsthand observation merely because it sounds plausible.
 
 **Skeleton:**
 ```
@@ -100,7 +106,7 @@ agree on [point-1 from their post]. the part I'd push on is [point-2].
 [one reason rooted in a specific case or number].
 ```
 
-**Why it works:** Concession earns the disagreement. The author reads past the first line because they're getting credit first. The push-back is then taken seriously.
+**Why it works:** Concession earns the disagreement. The author reads past the first line because they're getting credit first. The push-back is then taken seriously. Ground the reason in the source post when the user has not supplied a personal case.
 
 **Example:**
 > you're right on healthcare specifics but I'd push the distinction differently.
@@ -184,7 +190,7 @@ React before commenting, pause 8-15s, then comment. Spacing makes the interactio
 All four elements together trigger the "in-depth comment" algorithmic signal:
 
 1. **Reference a specific point** from the original post (quote or paraphrase one line)
-2. **Add your own data / test result / personal experience** with a number
+2. **Add your own data / test result / personal experience** only when the user supplied a relevant example or metric in the current conversation or Story Bank; otherwise omit this element
 3. **Introduce a new keyword or angle** the post didn't cover
 4. **End with a genuine question** that invites thread depth
 
@@ -204,11 +210,11 @@ All four elements together trigger the "in-depth comment" algorithmic signal:
 [Add one insight from your industry that reinforces their thesis].
 ```
 
-No pitch. No link. The recognition on the first call is the entire value.
+No pitch. No link. The recognition on the first call is the entire value. Do not imply the user has prior contact with the prospect unless they supplied that fact.
 
 ### SALES-T2 — Expertise-Building Comment
 
-**When to use:** On industry/peer posts where you can "position yourself as someone worth listening to".
+**When to use:** Only when the user supplied a relevant first-hand example or number in the current conversation or Story Bank. Otherwise use T1 or a non-experiential template.
 
 **Skeleton:**
 ```
