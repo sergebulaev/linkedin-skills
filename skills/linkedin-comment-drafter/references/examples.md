@@ -1,9 +1,13 @@
 # Examples — LinkedIn Comment Drafter
 
-## Example invocation
+## Example invocation without firsthand evidence
 
 > User: "Comment on this: https://www.linkedin.com/posts/<author-handle>_activity-<id>"
 >
-> Skill: [parses URL, fetches post, detects closing question "Seen this in your market?", drafts 3 variants]
+> Post: ends with "Seen this in your market?"
 >
-> Skill returns: T2 Answer-the-Closing-Question variant as primary pick, with T1 Missing-Piece as backup, reaction `INTEREST`, one-line rationale, and approval prompt.
+> User supplies no Story Bank example or personal work details.
+>
+> Skill: [parses URL, fetches the post, detects the closing question, and drafts variants]
+>
+> Skill returns: T1 Missing-Piece as the primary pick, with T7 Ask-a-Sharper-Question as backup. It does not claim the user has seen the pattern firsthand. T2 is eligible only after the user supplies a relevant example or number.

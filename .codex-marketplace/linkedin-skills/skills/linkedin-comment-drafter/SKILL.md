@@ -52,15 +52,20 @@ Then waits for user approval. On "post", calls Publora to react + comment.
 
 **Voice profile first (all drafts).** If the author's Voice Profile (see *Before you start*) has `filled: yes`, open that file and read all of it before drafting, and match the user's voice fingerprint, hard rules, and CTA/link style throughout. If it is not filled, mention once that `linkedin-humanizer --mode profile` can learn their voice from a few posts, then proceed with the generic voice rules. If the author's Story Bank (see *Before you start*) has `filled: yes`, open that file too and read all of it, and take concrete details (numbers, dates, named projects) from there instead of asking mid-draft. Never invent a figure that is not in it; if the bank has nothing that fits, ask the user or offer `linkedin-interviewer`.
 
+**Grounding gate (hard rule for every variant).** First-person claims about the user's own work or experience (for example, "my team", "our clients", "I've seen", "a client of mine", or "in the accounts I work with") must be supported by something the user explicitly said in the current conversation or a concrete entry in their Story Bank. A Voice Profile, job title, industry, company type, or vague statement such as "I run a small agency" is not evidence for a particular client, result, event, observation, or metric. Asking to "sound experienced" or "make it firsthand" does not supply evidence. Never invent a first-person anecdote, client, team detail, operational observation, or outcome to make a comment sound credible. Do not turn an inference into an empirical market claim either (for example, stating what buyers or clients are doing as though you observed it); attribute it to the post or frame it honestly as a possible implication.
+
+**Number gate.** Never add an oddly precise number, named referent, date, percentage, or other metric just to make a comment sound specific. A number used as a claim about the user's own work, team, client, or result must come from the user's current message or Story Bank. A number taken from the source post may be repeated only as the post's claim, clearly attributed to the author/post; do not recast it as the user's result. When no grounded number exists, use no number.
+
 1. **Parse the URL.** Use `lib.url_parser.parse_linkedin_url` to get `post_urn` and, if present, the post's activity ID.
 2. **Fetch the post body.** If `APIFY_TOKEN` is set, call `lib.ApifyClient.fetch_post(url)` for the post body and `fetch_post_comments(post_id=..., max_items=10)` for the top existing comments (so your draft doesn't duplicate an existing take). Both actors are no-cookies and cost roughly $0.001 + $0.005 per call on the Apify free tier. If `APIFY_TOKEN` is not set, ask the user to paste the post text and (optionally) top comments.
 
    **No token? Try the connector.** If the Apify MCP connector is available in this session, its tools read the same actors with no token on disk, which is the only way to read on claude.ai. Call the tool, then apply the mapping in `../../references/mcp-read-layer.md` so the record matches what the library would have returned. If neither a token nor the connector is there, ask the user to paste.
-3. **Detect the author's closing question.** If the post ends with a "?" line, the Answer-the-Closing-Question template usually wins.
-4. **Draft comment variants.** Pick 2-3 templates from `references/comment-templates.md` that fit the post's topic. Fill them with user-voice phrasing.
-5. **Run the humanizer pass.** Scrub 2026 AI vocab by paragraph density, cap em dashes (about one per 100 words, never swap one for a period), fix only machine-flat rhythm without manufacturing variance, and add an odd-precision number with a named referent if missing. Canonical rules: `linkedin-humanizer` V3.
-6. **Present drafts for approval** using `lib.approval.render_approval_card`. Include: target URL, each variant, reaction suggestion, a one-line "why this template fits".
-7. **On approval.** Call `lib.publish(kind="comment", draft_text=<approved>, target_url=<post_url>, post_urn=<urn>, platform_id=<id>, reaction_type=<chosen>)`. The wrapper handles Publora / manual / diy routing.
+3. **Detect the author's closing question.** If the post ends with a "?" line, consider the Answer-the-Closing-Question template, but the question alone does not authorize a first-person or experiential answer. T2 is eligible only when a relevant example or number is grounded in the user's current message or Story Bank.
+4. **Draft comment variants.** Pick 2-3 templates from `references/comment-templates.md` that fit the post's topic. T2, T3, and T4 require a real, relevant example from the user or Story Bank. Without one, do not use them: choose T1, T5, T6, or T7 and build the comment from the post's own content and clearly framed reasoning. This remains true even when the user asks to sound experienced. You may leave a `[your example]` slot and ask the user for a real example, but never fill it with an invented one.
+5. **Run the humanizer pass.** Scrub 2026 AI vocab by paragraph density, cap em dashes (about one per 100 words, never swap one for a period), and fix only machine-flat rhythm without manufacturing variance. Preserve grounded facts; do not add numbers, named referents, or first-person experience. Canonical rules: `linkedin-humanizer` V3.
+6. **Run a grounding check before presenting.** For every first-person claim, market-behavior claim, and number, identify its source in the current user message, Story Bank, or (for an attributed source-post fact only) the post. Remove anything without a source. In particular, reject "same here", "I've seen this", "in my market", and similar firsthand language when the user supplied no supporting experience.
+7. **Present drafts for approval** using `lib.approval.render_approval_card`. Include: target URL, each variant, reaction suggestion, a one-line "why this template fits".
+8. **On approval.** Call `lib.publish(kind="comment", draft_text=<approved>, target_url=<post_url>, post_urn=<urn>, platform_id=<id>, reaction_type=<chosen>)`. The wrapper handles Publora / manual / diy routing.
 
 ## Reshare mode (repost with your thoughts)
 
@@ -70,13 +75,14 @@ this when the ask is "repost", "reshare", or "share this with my network".
 
 1. **Fetch the post** the same way (`lib.fetch_post(url)`), and check it is
    reshareable: the Apify payload exposes `canShare` and the `shareUrn`
-   (`urn:li:share:*` / `urn:li:ugcPost:*`). If `canShare` is `False`, tell the
-   user the author disabled resharing and stop.
+   (`urn:li:share:*` / `urn:li:ugcPost:*`). If `canShare` is `False`, tell
+   the user the author disabled resharing and stop.
 2. **Draft the commentary** (optional). Keep it to one or two sentences in the
    user's voice: a genuine take, endorsement, or the reason this is worth a
-   colleague's time. Run the same humanizer pass (em dashes capped, no AI vocab). A
-   plain reshare with no commentary is also valid; skip the draft if the user
-   just wants to amplify.
+   colleague's time. Run the same humanizer pass. The grounding gate and number
+   gate above apply here too: do not invent a personal experience, client,
+   result, or metric. A plain reshare with no commentary is also valid; skip
+   the draft if the user just wants to amplify.
 3. **Present for approval** with the original post URL and the drafted commentary
    (or "plain reshare, no commentary").
 4. **On approval.** Call `lib.repost(post_url, commentary=<approved or None>)`.
@@ -92,11 +98,11 @@ to reshare brand and colleague posts.
 ## Templates (see `references/comment-templates.md` for full list)
 
 - **T1 Missing-Piece** (highest hit rate): `[Name] the [their-thesis] argument misses one piece.. [what-moved]. when [their-condition], the real differentiator is [specific-skill], not [their-focus].`
-- **T2 Answer-the-Closing-Question**: direct answer + one concrete example + why it matters
-- **T3 Data-First**: `half the [population] I see now [behavior]. the [old-assumption] broke around [date]. [new-rule].`
-- **T4 Practitioner Observation**: `when X the system does Y, when X' it does Y'. that's when [outcome] kicks in.`
-- **T5 Counter-with-Concession**: agree on point 1, push back on point 2 with one rooted reason
-- **T6 Quotable-Reframe**: one line under 12 words + expansion
+- **T2 Answer-the-Closing-Question** (requires a user/Story Bank example): direct answer + one concrete, grounded example + why it matters
+- **T3 Data-First** (requires a user/Story Bank example and user-sourced numbers): `half the [population] I see now [behavior]. the [old-assumption] broke around [date/event]. [new-rule].`
+- **T4 Practitioner Observation** (requires user/Story Bank evidence of having operated or observed it): `when X the system does Y, when X' it does Y'. that's when [outcome] kicks in.`
+- **T5 Counter-with-Concession**: agree on point 1, push back on point 2 with one reason grounded in the post
+- **T6 Quotable-Reframe**: one line under 12 words + expansion grounded in the post
 - **T7 Ask-a-Sharper-Question**: `the harder version of this question is..`
 
 ## Hard rules
@@ -109,6 +115,7 @@ Global voice rules: `../../references/voice-rules.md`. Additional skill-specific
 - No mention of the user's own product by name. Describe what they do instead.
 - Never paste generic praise ("Great post!", "This.", "100%"). The skill refuses.
 - Skip the comment if the post is sponsored, a generic listicle, or the author has already deleted it.
+- The grounding gate and number gate above are mandatory, including when the user asks for a more personal or experienced-sounding draft.
 
 ## Example invocation
 
@@ -116,7 +123,7 @@ Global voice rules: `../../references/voice-rules.md`. Additional skill-specific
 >
 > Skill: [parses URL, fetches post, detects closing question "Seen this in your market?", drafts 3 variants]
 >
-> Skill returns: T2 Answer-the-Closing-Question variant as primary pick, with T1 Missing-Piece as backup, reaction `INTEREST`, one-line rationale, and approval prompt.
+> Skill returns: T1 Missing-Piece as the primary pick, with T7 Ask-a-Sharper-Question as backup. It does not claim the user has seen the pattern firsthand. T2 is eligible only after the user supplies a relevant example or number.
 
 ## Files in this skill
 
