@@ -1,0 +1,74 @@
+{
+  "comments": [
+    {
+      "comment_id": "7321583293986988033",
+      "text": "Great post! Really insightful thoughts on AI assistants.",
+      "posted_at": {
+        "timestamp": 1745520000000,
+        "date": "2025-04-24T18:20:00.000Z"
+      },
+      "is_edited": false,
+      "is_pinned": false,
+      "comment_url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7320867198548279298?commentUrn=urn%3Ali...",
+      "author": {
+        "name": "Alice Johnson",
+        "headline": "Software Engineer at TechCorp",
+        "profile_url": "https://www.linkedin.com/in/alicejohnson",
+        "followers": 2500,
+        "avatar": "https://media.licdn.com/dms/image/v2/C4E03AQHh_fCbxadbaQ/profile-displayphoto-shrink_400_4..."
+      },
+      "stats": {
+        "reactions": 5,
+        "replies": 2
+      },
+      "post_urn": "urn:li:ugcPost:7320867198548279298"
+    },
+    {
+      "comment_id": "7321583293986988034",
+      "text": "Thanks for sharing this! Very relevant to my work.",
+      "posted_at": {
+        "timestamp": 1745523600000,
+        "date": "2025-04-24T19:20:00.000Z"
+      },
+      "is_edited": false,
+      "is_pinned": false,
+      "comment_url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7321583293986988034?commentUrn=urn%3Ali...",
+      "author": {
+        "name": "Bob Smith",
+        "headline": "Product Manager at StartupXYZ",
+        "profile_url": "https://www.linkedin.com/in/bobsmith",
+        "followers": 1800,
+        "avatar": "https://media.licdn.com/dms/image/v2/D4D03AQEGUZaxs4PiXQ/profile-displayphoto-crop_800_800..."
+      },
+      "stats": {
+        "reactions": 3,
+        "replies": 0
+      },
+      "post_urn": "urn:li:ugcPost:7321583293986988034"
+    },
+    {
+      "comment_id": "7321583293986988035",
+      "text": "Interesting perspective on the future of AI tooling.",
+      "posted_at": {
+        "timestamp": 1745527200000,
+        "date": "2025-04-24T20:20:00.000Z"
+      },
+      "is_edited": true,
+      "is_pinned": false,
+      "comment_url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7321583293986988035?commentUrn=urn%3Ali...",
+      "author": {
+        "name": "Carol Williams",
+        "headline": "Senior Data Scientist",
+        "profile_url": "https://www.linkedin.com/in/carolwilliams",
+        "followers": 3200,
+        "avatar": null
+      },
+      "stats": {
+        "reactions": 7,
+        "replies": 1
+      },
+      "post_urn": "urn:li:ugcPost:7321583293986988035"
+    }
+  ],
+  "total_count": 3
+}
