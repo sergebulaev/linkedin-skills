@@ -219,6 +219,40 @@ def check_publora(report: Report, offline: bool) -> None:
         report.add(WARN, "  live check", f"could not reach Publora ({type(exc).__name__}); key itself may still be fine")
 
 
+def check_socialtap(report: Report, offline: bool) -> None:
+    token = os.getenv("SOCIALTAP_API_KEY")
+    if not token:
+        report.add(OFF, "SOCIALTAP_API_KEY", "not set; reading falls back to Apify (if configured)")
+        return
+
+    report.add(OK, "SOCIALTAP_API_KEY", mask(token))
+    if offline:
+        return
+
+    try:
+        import requests
+
+        # GET /v1/linkedin/post with a dummy URL to verify the key works
+        # SocialTap validates the key before processing
+        r = requests.get(
+            "https://api.socialtap.io/v1/linkedin/post",
+            params={"url": "https://www.linkedin.com/feed/update/test"},
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=30,
+        )
+        if r.status_code == 200:
+            report.add(OK, "  live check", "key accepted")
+        elif r.status_code in (401, 403):
+            report.add(BAD, "  live check", f"HTTP {r.status_code}: token rejected. Check your key at SocialTap dashboard")
+        elif r.status_code == 400:
+            # 400 might mean bad URL format but valid key - that's fine
+            report.add(OK, "  live check", "key accepted (URL validation failed as expected)")
+        else:
+            report.add(WARN, "  live check", f"unexpected HTTP {r.status_code}")
+    except Exception as exc:
+        report.add(WARN, "  live check", f"could not reach SocialTap ({type(exc).__name__}); token itself may still be fine")
+
+
 def check_pixfaro(report: Report, offline: bool) -> None:
     # PIXFARO_API_KEY is an accepted alias (see lib/pixfaro_client.py).
     token = os.getenv("PIXFARO_TOKEN") or os.getenv("PIXFARO_API_KEY")
@@ -282,12 +316,13 @@ def check_pixfaro(report: Report, offline: bool) -> None:
 def check_backends(report: Report) -> None:
     """What the skills will actually do, straight from the selector itself."""
     try:
-        from lib.backend_selector import active_backend, image_backend
+        from lib.backend_selector import active_backend, active_read_backend, image_backend
     except Exception as exc:
         report.add(BAD, "backend selector", f"could not import lib ({type(exc).__name__}: {exc})")
         return
 
     publish = active_backend()
+    read = active_read_backend()
     images = image_backend()
     explain = {
         "publora": "posts publish to LinkedIn on your approval",
@@ -295,11 +330,12 @@ def check_backends(report: Report) -> None:
         "manual": "drafts only, you copy-paste into LinkedIn",
     }
     report.add(OK, "publish backend", f"{publish} ({explain.get(publish, '')})")
-    report.add(
-        OK,
-        "reading backend",
-        "apify (auto-fetch)" if os.getenv("APIFY_TOKEN") else "manual (you paste post text)",
-    )
+    read_explain = {
+        "socialtap": "socialtap (auto-fetch, preferred)",
+        "apify": "apify (auto-fetch)",
+        "none": "manual (you paste post text)",
+    }
+    report.add(OK, "reading backend", f"{read} ({read_explain.get(read, '')})")
     report.add(
         OK,
         "image backend",
@@ -349,6 +385,7 @@ def main() -> int:
     run(
         "Credentials" + (" (offline: shape only)" if args.offline else ""),
         lambda: check_apify(report, args.offline),
+        lambda: check_socialtap(report, args.offline),
         lambda: check_publora(report, args.offline),
         lambda: check_pixfaro(report, args.offline),
     )

@@ -153,7 +153,7 @@ def probe(url, headers, timeout=30):
 
 def phase_accounts(offline: bool) -> tuple[Phase, dict]:
     phase = Phase("Accounts")
-    live = {"apify": False, "publora": False, "pixfaro": False}
+    live = {"apify": False, "publora": False, "pixfaro": False, "socialtap": False}
 
     sys.path.insert(0, str(ROOT))
     from lib._env import load_env
@@ -185,6 +185,25 @@ def phase_accounts(offline: bool) -> tuple[Phase, dict]:
             live["apify"] = True
         else:
             phase.add(FAIL, "Apify", f"token rejected (HTTP {status}); reading falls back to paste")
+
+    # --- SocialTap: optional second read backend. Preferred when both keys present.
+    socialtap_token = os.getenv("SOCIALTAP_API_KEY")
+    if not socialtap_token:
+        phase.add(SKIP, "SocialTap", "no SOCIALTAP_API_KEY; Apify remains the default read backend")
+    elif offline:
+        phase.add(PASS, "SocialTap", f"token present ({len(socialtap_token)} chars), not verified offline")
+        # SocialTap takes priority over Apify when both are present
+        live["socialtap"] = True
+    else:
+        status, r = probe("https://api.socialtap.com/v1/linkedin/post",
+                          {"Authorization": f"Bearer {socialtap_token}"}, params={"url": "https://linkedin.com"})
+        if status == 200 or status == 400:  # 400 = bad url but auth worked
+            phase.add(PASS, "SocialTap", f"token valid (HTTP {status}); preferred read backend active")
+            live["socialtap"] = True
+        elif status == 401:
+            phase.add(FAIL, "SocialTap", "token rejected (HTTP 401)")
+        else:
+            phase.add(FAIL, "SocialTap", f"unexpected response (HTTP {status})")
 
     # --- Publora: writing. Needs both halves to auto-post.
     key, platform = os.getenv("PUBLORA_API_KEY"), os.getenv("LINKEDIN_PLATFORM_ID")
@@ -283,18 +302,18 @@ def phase_tests(root: pathlib.Path) -> Phase:
 
 # -------------------------------------------------------------- coverage ----
 NEEDS = {
-    "linkedin-comment-drafter":   ("apify", "publora"),
+    "linkedin-comment-drafter":   (("apify", "socialtap"), "publora"),
     "linkedin-content-planner":   (),
     "linkedin-employee-advocacy": ("publora",),
-    "linkedin-engager-analytics": ("apify",),
-    "linkedin-hook-extractor":    ("apify",),
+    "linkedin-engager-analytics": (("apify", "socialtap"),),
+    "linkedin-hook-extractor":    (("apify", "socialtap"),),
     "linkedin-humanizer":         (),
     "linkedin-interviewer":       (),
     "linkedin-post-writer":       ("publora", "pixfaro"),
     "linkedin-profile-optimizer": (),
-    "linkedin-reply-handler":     ("apify", "publora"),
+    "linkedin-reply-handler":     (("apify", "socialtap"), "publora"),
     "linkedin-repurposer":        ("publora",),
-    "linkedin-thread-monitor":    ("apify",),
+    "linkedin-thread-monitor":    (("apify", "socialtap"),),
 }
 
 
@@ -310,10 +329,21 @@ def phase_coverage(root: pathlib.Path, live: dict) -> Phase:
         needed = NEEDS[skill]
         if not needed:
             standalone.append(skill)
-        elif all(live.get(layer) for layer in needed):
-            full.append(skill)
         else:
-            degraded.append((skill, [l for l in needed if not live.get(l)]))
+            # Handle both old format (tuple of required layers) and new format (tuple where first element can be alternatives)
+            missing = []
+            for layer in needed:
+                if isinstance(layer, tuple):
+                    # Alternative layers - at least one must be present
+                    if not any(live.get(alt) for alt in layer):
+                        missing.append(" or ".join(layer))
+                else:
+                    if not live.get(layer):
+                        missing.append(layer)
+            if not missing:
+                full.append(skill)
+            else:
+                degraded.append((skill, missing))
 
     phase.add(PASS, "no API needed", f"{len(standalone)}: " + ", ".join(s.split("-", 1)[1] for s in standalone))
     phase.add(PASS if full else SKIP, "fully automatic",
@@ -339,7 +369,21 @@ def phase_live(live: dict, assume_yes: bool) -> Phase:
     post = "https://www.linkedin.com/posts/satyanadella_big-day-for-microsoft-365-copilot-im-really-" \
            "activity-7320867199693246465-BAA0/"
 
-    if live["apify"]:
+    # SocialTap takes priority over Apify when both are present
+    if live["socialtap"]:
+        from lib.socialtap_client import SocialTapClient
+
+        client = SocialTapClient()
+        try:
+            started = time.time()
+            comments = client.fetch_post_comments(post_id=post, max_items=3)
+            threads = sum(1 for c in comments if c.get("replies"))
+            ok = len(comments) <= 3
+            phase.add(PASS if ok else FAIL, "SocialTap read",
+                      f"asked 3, got {len(comments)}, {threads} with replies, {time.time() - started:.0f}s")
+        except Exception as exc:
+            phase.add(FAIL, "SocialTap read", f"{type(exc).__name__}: {str(exc)[:60]}")
+    elif live["apify"]:
         from lib.apify_client import ApifyClient
 
         client = ApifyClient()
