@@ -43,11 +43,9 @@ Run every draft through this before publishing. **Any FAIL = fix before posting.
 
 ## Post-publish plan (first 90 min)
 
-- [ ] Author will engage 15-30 min **before** posting (warmup window)
 - [ ] Author replies to every comment within the first hour
 - [ ] No structural edits in first 60 min (typos only)
 - [ ] Author engages with 5+ other posts in the first 30 min after publishing
-- [ ] Seeding: 3-5 self-comments within 15-30 min to create thread depth
 
 ## AI-tell scrub (see audit-ai-tells.md)
 
@@ -84,5 +82,4 @@ Run every draft through this before publishing. **Any FAIL = fix before posting.
 ## When to override the checklist
 
 - **Time-critical newsjack:** algorithm safety still mandatory, voice match can be looser
-- **First-ever post in a pillar:** warmup / seeding steps can be skipped once, not twice
 - **Founder confession post:** "not humble-brag" rule can stretch if the vulnerability is central to the thesis

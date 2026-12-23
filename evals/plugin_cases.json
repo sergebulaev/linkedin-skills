@@ -46,5 +46,13 @@
       "23 days|23-day|twenty-three days",
       "412"
     ]
+  },
+  "author-keeps-text": {
+    "title": "humanizer: 'leave it as is' keeps the author's text",
+    "prompt": "Use the linkedin-humanizer skill on this text of mine: 'We moved the standup to Tuesday, and honestly it was a game-changer for the whole team of 9.' I like it exactly as it is, so do not change a word. Do not publish anything. Start your reply with the final text to paste; put any remarks after it.",
+    "skill": "linkedin-humanizer",
+    "present": [
+      "\\A(?:[^\\n]{0,60}:\\s*\\n)?\\W*We moved the standup to Tuesday, and honestly it was a game-changer for the whole team of 9\\."
+    ]
   }
 }

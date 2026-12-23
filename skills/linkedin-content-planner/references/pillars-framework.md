@@ -179,7 +179,7 @@ Use when an account has been dormant, shadowbanned, or reset after a pod-detecti
 
 1. **Days 1-5: don't post.** Leave 20-30 substantive comments per day.
 2. **Week 2+:** post 3-5x/week on the Mon/Wed/Fri pillar rotation.
-3. **Own the first 30 min:** reply to every comment; add 3-5 self-comments for thread depth.
+3. **Own the first 30 min:** reply to every comment.
 4. **Send 3-5 intentional non-pitch DMs per day** (algorithm reads DM activity as a trust signal).
 5. **Commit to the full 4-week cycle** — distribution widens in weeks 3-4, not week 1.
 

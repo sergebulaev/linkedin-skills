@@ -61,9 +61,7 @@ The DM should reference the thread specifically, not be a generic pitch.
 
 | Phase | Window | Action |
 |---|---|---|
-| Warm-up | 15 min **BEFORE** publishing | Leave 3-5 substantive comments on others' posts |
 | Critical | First 30 min AFTER publishing | Reply to every comment within minutes; distribution contracts if dead |
-| Seeding | 15-30 min after posting | Leave 3-5 bonus comments on your own post to create thread depth |
 | Visibility bump | Reply within 1st hour | +35% visibility lift (author-reply signal) |
 
 ## Peer engagement (safe pattern, not a pod)

@@ -184,9 +184,7 @@ Observed real consequence: one creator dropped from 8,500 to 340 impressions ove
 
 | Phase | Window | Action |
 |---|---|---|
-| Warm-up | 15 min **BEFORE** publishing | Leave 3-5 substantive comments on others' posts |
 | Critical | First 30 min AFTER publishing | Reply to every comment within minutes |
-| Seeding | 15-30 min after posting | Leave 3-5 bonus comments on your own post to create thread depth |
 | Visibility bump | Reply within 1st hour | +35% visibility lift |
 
 ## Pre-publish checklist
