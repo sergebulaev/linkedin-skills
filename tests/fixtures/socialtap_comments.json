@@ -1,0 +1,71 @@
+[
+  {
+    "comment_id": "7321583293986988033",
+    "text": "some of us would like to callup copilot rather than having it pop up. It is like a cowork...",
+    "posted_at": {
+      "timestamp": 1745601485727,
+      "date": "2025-04-25T19:18:05.727Z"
+    },
+    "is_edited": false,
+    "is_pinned": false,
+    "comment_url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7320867198548279298?commentUrn=urn%3Ali...",
+    "author": {
+      "name": "Jim Pazaris",
+      "headline": "Registered Professional Engineer",
+      "profile_url": "https://www.linkedin.com/in/jim-pazaris-6500a9a",
+      "followers": 5420,
+      "avatar": "https://media.licdn.com/dms/image/v2/C4E03AQHh_fCbxadbaQ/profile-displayphoto-shrink_400_4..."
+    },
+    "stats": {
+      "reactions": 14,
+      "replies": 3
+    },
+    "parent_comment_id": null
+  },
+  {
+    "comment_id": "7320953146321637376",
+    "text": "hyper productivity unleashed Satya Nadella",
+    "posted_at": {
+      "timestamp": 1745451246816,
+      "date": "2025-04-24T01:34:06.816Z"
+    },
+    "is_edited": false,
+    "is_pinned": false,
+    "comment_url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7320867198548279298?commentUrn=urn%3Ali...",
+    "author": {
+      "name": "Babita Evans Kumar MBA",
+      "headline": "Top LinkedIn Voice | Healthcare & Regulated Sectors | Databricks | Palantir | AI Value Cre...",
+      "profile_url": "https://www.linkedin.com/in/babitaevanskumar",
+      "followers": 12800,
+      "avatar": "https://media.licdn.com/dms/image/v2/D4D03AQEGUZaxs4PiXQ/profile-displayphoto-crop_800_800..."
+    },
+    "stats": {
+      "reactions": 5,
+      "replies": 1
+    },
+    "parent_comment_id": null
+  },
+  {
+    "comment_id": "7320875836788621312",
+    "text": "This is the shift we have been waiting for.\n\nCopilot is no longer just a feature or a tool...",
+    "posted_at": {
+      "timestamp": 1745432814787,
+      "date": "2025-04-23T20:26:54.787Z"
+    },
+    "is_edited": false,
+    "is_pinned": false,
+    "comment_url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7320867198548279298?commentUrn=urn%3Ali...",
+    "author": {
+      "name": "Victor Waenerlund",
+      "headline": "AI Hype -> Business Impact | AI Transformation | Anthropic & Microsoft",
+      "profile_url": "https://www.linkedin.com/in/victorwaenerlund",
+      "followers": 8750,
+      "avatar": "https://media.licdn.com/dms/image/v2/D4D03AQHFarn4VpSpTA/profile-displayphoto-crop_800_800..."
+    },
+    "stats": {
+      "reactions": 16,
+      "replies": 0
+    },
+    "parent_comment_id": null
+  }
+]

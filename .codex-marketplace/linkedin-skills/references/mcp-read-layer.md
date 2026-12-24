@@ -1,4 +1,18 @@
-# Reading through the Apify MCP connector
+# Reading backends: Apify (MCP) and SocialTap
+
+The bundle supports two read backends: Apify (default) and SocialTap (optional). The skill decides in this order:
+
+1. **`SOCIALTAP_API_KEY` set** → call `lib.SocialTapClient` (preferred). Caches
+   (256 entries, 6h), normalizes to Apify-compatible shapes, costs one process.
+2. **`APIFY_TOKEN` set** → call `lib.ApifyClient` as before. Caches (256
+   entries, 6h), normalizes, costs one process.
+3. **Connector tools present** → call them and apply the Apify mappings below.
+4. **Neither** → ask the user to paste the post, thread or list.
+
+Never mix the two in one answer without saying so, and never present a pasted
+figure as a fetched one.
+
+## Reading through the Apify MCP connector
 
 The canonical read path for anyone who cannot set an environment variable, which
 includes everyone using these skills on claude.ai. `lib/apify_client.py` needs
@@ -169,3 +183,42 @@ The same as the REST path, because it is the same actor run: roughly $0.001 for
 a post, $0.005 per comment page, $0.005 per engager record. The connector adds
 no fee of its own. What it does add is an agent that can call these tools
 without being asked, so keep the limits explicit in every call.
+
+---
+
+## SocialTap API reference
+
+### Endpoints (all `GET`, base `https://api.socialtap.com/v1`)
+
+| Read | Endpoint | Key params |
+|---|---|---|
+| A post | `/linkedin/post` | `url` |
+| Comments on a post | `/linkedin/comments` | `post_id`, `limit` (≤100), `sort` (`most_relevant`/`most_recent`), `include_replies` (`true`/`false`), `cursor` |
+| A user's recent comments | `/linkedin/profile_comments` | `username`, `limit` (≤1000) |
+| Likers and commenters | `/linkedin/post_reactions` | `post_id`, `limit` |
+
+### Auth
+
+Header `Authorization: Bearer <SOCIALTAP_API_KEY>`. No anonymous access.
+
+### Response shape normalization
+
+SocialTap returns paginated envelopes (`{data: [...], pagination: {has_more, next_cursor}}`). The client:
+
+- Flattens the `data` array, drops `summary` rows
+- Normalizes field names to Apify-compatible shapes (snake_case, `profile_url` not `profileUrl`, etc.)
+- **Comments:** first page = top-level only (no replies); subsequent pages = replies with `parent_comment_id` set
+- **Profile comments:** lack `comment_urn` (normalized to `None`); carry `post_urn` instead
+- **Engagers:** `/post_reactions` returns `reaction_type` → normalized to `type` field matching Apify (`LIKE`, `CELEBRATE`, `INSIGHTFUL`, `SUPPORT`, `LOVE`, `FUNNY`)
+
+### Pagination
+
+`fetch_post_comments` calls `_fetch_all_comment_pages` internally: it loops on `pagination.next_cursor` until `has_more` is false, merging top-level and reply pages. The `max_items` budget is applied after the merge.
+
+### Retries & caching
+
+Same as Apify: 3 attempts with exponential backoff + jitter on 408/429/5xx; LRU 256 entries, 6h TTL; opt-out via `force_refresh=True`.
+
+### Precedence
+
+When both `SOCIALTAP_API_KEY` and `APIFY_TOKEN` are set, SocialTap is preferred (it returns richer reply structures on the first page and has a simpler pagination model for replies).

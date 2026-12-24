@@ -39,6 +39,7 @@ load_env()
 
 BackendName = Literal["publora", "manual", "diy"]
 PublishKind = Literal["comment", "reply", "post", "reshare"]
+ReadBackendName = Literal["socialtap", "apify", "none"]
 
 
 PUBLORA_SIGNUP_URL = "https://app.publora.com/signup?utm_source=github&utm_medium=agent&utm_campaign=linkedin-skills"
@@ -95,6 +96,19 @@ def active_backend() -> BackendName:
     if os.getenv("LINKEDIN_SKILLS_CUSTOM_POSTER"):
         return "diy"
     return "manual"
+
+
+def active_read_backend() -> ReadBackendName:
+    """Return the active read (data fetching) backend.
+
+    Priority: socialtap > apify > none. SocialTap is preferred when its
+    key is set, falling back to Apify. Returns 'none' when neither is configured.
+    """
+    if os.getenv("SOCIALTAP_API_KEY"):
+        return "socialtap"
+    if os.getenv("APIFY_TOKEN"):
+        return "apify"
+    return "none"
 
 
 def _half_configured() -> str:
@@ -373,7 +387,7 @@ def publish(
 
 
 def fetch_post(url: str, **kwargs: Any) -> Optional[dict]:
-    """Fetch a LinkedIn post body via Apify, or return None if unavailable.
+    """Fetch a LinkedIn post body via the active read backend, or return None if unavailable.
 
     Skills should treat `None` as "ask the user to paste the post text".
     This keeps every skill's fetch path a single line:
@@ -382,29 +396,138 @@ def fetch_post(url: str, **kwargs: Any) -> Optional[dict]:
 
     Args:
         url: Any LinkedIn post URL shape (activity / ugcPost / share).
-        **kwargs: Forwarded to `ApifyClient.fetch_post` (e.g. `force_refresh`).
+        **kwargs: Forwarded to the active client's `fetch_post` (e.g. `force_refresh`).
 
     Returns:
-        Post payload dict on success, or None if `APIFY_TOKEN` is not set
-        or the Apify call errors. Callers should fall back to user-paste.
+        Post payload dict on success, or None if no read backend is configured
+        or the call errors. Callers should fall back to user-paste.
     """
-    if not os.getenv("APIFY_TOKEN"):
+    read_backend = active_read_backend()
+    if read_backend == "none":
         return None
     try:
-        from .apify_client import ApifyClient, ApifyError
+        if read_backend == "socialtap":
+            from .socialtap_client import SocialTapClient, SocialTapError
 
-        client = ApifyClient()
+            client = SocialTapClient()
+        else:  # apify
+            from .apify_client import ApifyClient, ApifyError
+
+            client = ApifyClient()
         return client.fetch_post(url, **kwargs)
     except Exception:
         # Network/auth failures collapse to the same "ask user to paste" path
         # as missing-token. Skills don't need to branch on the reason.
-        #
-        # This also swallows the shape error ApifyError now raises on a
-        # malformed dataset response. That is deliberate at this layer, but it
-        # means the specific diagnosis is only visible to a caller that uses
-        # `ApifyClient.fetch_post` directly, which the reading skills do for
-        # comments and engagers. Reach for the client, not this wrapper, when
-        # you want to tell the user *why* a read failed.
+        return None
+
+
+def fetch_post_comments(
+    post_id: str, *, max_items: int = 20, sort_order: str = "most relevant", force_refresh: bool = False
+) -> Optional[list[dict[str, Any]]]:
+    """Fetch comments on a post via the active read backend.
+
+    Args:
+        post_id: Activity ID, ugcPost ID, or full post URL.
+        max_items: Cap on comments returned.
+        sort_order: "most relevant" or "most recent".
+        force_refresh: Bypass cache.
+
+    Returns:
+        List of comments with replies, or None if no read backend configured.
+    """
+    read_backend = active_read_backend()
+    if read_backend == "none":
+        return None
+    try:
+        if read_backend == "socialtap":
+            from .socialtap_client import SocialTapClient
+
+            client = SocialTapClient()
+        else:
+            from .apify_client import ApifyClient
+
+            client = ApifyClient()
+        return client.fetch_post_comments(
+            post_id=post_id,
+            max_items=max_items,
+            sort_order=sort_order,
+            force_refresh=force_refresh,
+        )
+    except Exception:
+        return None
+
+
+def fetch_user_recent_comments(
+    username: str, *, result_limit: int = 30, force_refresh: bool = False
+) -> Optional[list[dict[str, Any]]]:
+    """Fetch a user's recent comments via the active read backend.
+
+    Args:
+        username: LinkedIn username (handle).
+        result_limit: Cap on comments returned.
+        force_refresh: Bypass cache.
+
+    Returns:
+        List of profile comments, or None if no read backend configured.
+    """
+    read_backend = active_read_backend()
+    if read_backend == "none":
+        return None
+    try:
+        if read_backend == "socialtap":
+            from .socialtap_client import SocialTapClient
+
+            client = SocialTapClient()
+        else:
+            from .apify_client import ApifyClient
+
+            client = ApifyClient()
+        return client.fetch_user_recent_comments(
+            username=username,
+            result_limit=result_limit,
+            force_refresh=force_refresh,
+        )
+    except Exception:
+        return None
+
+
+def fetch_post_engagers(
+    post_url: str,
+    *,
+    max_items: int = 50,
+    types: Sequence[str] = ("likers", "commenters"),
+    force_refresh: bool = False,
+) -> Optional[list[dict[str, Any]]]:
+    """Fetch post engagers (likers, commenters, reshares) via the active read backend.
+
+    Args:
+        post_url: The post to read.
+        max_items: Cap on records returned in total.
+        types: Which audiences to fetch ("likers", "commenters", "reshares").
+        force_refresh: Bypass cache.
+
+    Returns:
+        List of engagers, or None if no read backend configured.
+    """
+    read_backend = active_read_backend()
+    if read_backend == "none":
+        return None
+    try:
+        if read_backend == "socialtap":
+            from .socialtap_client import SocialTapClient
+
+            client = SocialTapClient()
+        else:
+            from .apify_client import ApifyClient
+
+            client = ApifyClient()
+        return client.fetch_post_engagers(
+            post_url=post_url,
+            max_items=max_items,
+            types=types,
+            force_refresh=force_refresh,
+        )
+    except Exception:
         return None
 
 

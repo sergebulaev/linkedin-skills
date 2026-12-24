@@ -1,0 +1,62 @@
+{
+  "post_urn": "urn:li:ugcPost:7320867198548279298",
+  "reactions": [
+    {
+      "reaction_type": "LIKE",
+      "actor": {
+        "name": "Alice Johnson",
+        "headline": "Software Engineer at TechCorp",
+        "profile_url": "https://www.linkedin.com/in/alicejohnson",
+        "followers": 2500,
+        "avatar": "https://media.licdn.com/dms/image/v2/C4E03AQHh_fCbxadbaQ/profile-displayphoto-shrink_400_4..."
+      },
+      "reacted_at": {
+        "timestamp": 1745525837000,
+        "date": "2025-04-24T19:57:17.000Z"
+      }
+    },
+    {
+      "reaction_type": "CELEBRATE",
+      "actor": {
+        "name": "Bob Smith",
+        "headline": "Product Manager at StartupXYZ",
+        "profile_url": "https://www.linkedin.com/in/bobsmith",
+        "followers": 1800,
+        "avatar": "https://media.licdn.com/dms/image/v2/D4D03AQEGUZaxs4PiXQ/profile-displayphoto-crop_800_800..."
+      },
+      "reacted_at": {
+        "timestamp": 1745532645000,
+        "date": "2025-04-24T21:50:45.000Z"
+      }
+    },
+    {
+      "reaction_type": "INSIGHTFUL",
+      "actor": {
+        "name": "Carol Williams",
+        "headline": "Senior Data Scientist",
+        "profile_url": "https://www.linkedin.com/in/carolwilliams",
+        "followers": 3200,
+        "avatar": null
+      },
+      "reacted_at": {
+        "timestamp": 1745548921000,
+        "date": "2025-04-25T02:22:01.000Z"
+      }
+    },
+    {
+      "reaction_type": "LIKE",
+      "actor": {
+        "name": "David Brown",
+        "headline": "DevOps Engineer",
+        "profile_url": "https://www.linkedin.com/in/davidbrown",
+        "followers": 1100,
+        "avatar": "https://media.licdn.com/dms/image/v2/C4E03AQHh_fCbxadbaQ/profile-displayphoto-shrink_400_4..."
+      },
+      "reacted_at": {
+        "timestamp": 1745561234000,
+        "date": "2025-04-25T05:53:54.000Z"
+      }
+    }
+  ],
+  "total_count": 4
+}
