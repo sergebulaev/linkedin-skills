@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Tool: test_detectors.py
-Purpose: Run input text through 5+ AI detectors in parallel and report divergence.
+Purpose: Run input text through 6+ AI detectors in parallel and report divergence.
 Usage:
     python test_detectors.py --text "your text here"
     cat draft.txt | python test_detectors.py --stdin
@@ -176,6 +176,31 @@ def detect_copyleaks(text: str) -> DetectorResult:
         return DetectorResult("Copyleaks", None, str(e))
 
 
+def detect_assetfeed(text: str) -> DetectorResult:
+    key = os.getenv("ASSETFEED_API_KEY")
+    if not key:
+        return DetectorResult("AssetFeed", None, "no API key (set ASSETFEED_API_KEY)")
+    try:
+        r = requests.post(
+            "https://api.assetfeed.com/api/v1/ai-detector/checks",
+            headers={
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "application/json",
+                "User-Agent": "linkedin-skills-detector-test",
+            },
+            json={"text": text},
+            timeout=30,
+        )
+        r.raise_for_status()
+        data = r.json()["data"]
+        # status is "too_short" under 50 words and "unsupported_language" for non-English text
+        if data.get("status") != "ok":
+            return DetectorResult("AssetFeed", None, f"not scored: {data.get('status')}")
+        return DetectorResult("AssetFeed", round(float(data["ai_fraction"]) * 100, 1))
+    except Exception as e:
+        return DetectorResult("AssetFeed", None, str(e))
+
+
 # ---------------------------------------------------------------------------
 # Manual paste-mode fallback
 # Some detectors (Writer.com, Scribbr, Turnitin) have no public API.
@@ -231,6 +256,7 @@ API_DETECTORS: list[Callable[[str], DetectorResult]] = [
     detect_zerogpt,
     detect_sapling,
     detect_copyleaks,
+    detect_assetfeed,
 ]
 
 
@@ -241,7 +267,7 @@ API_DETECTORS: list[Callable[[str], DetectorResult]] = [
 # demonstrate the disagreement headline without burning paid API calls.
 # ---------------------------------------------------------------------------
 
-_DEMO_DETECTORS = ("GPTZero", "Originality.ai", "ZeroGPT", "Sapling", "Copyleaks")
+_DEMO_DETECTORS = ("GPTZero", "Originality.ai", "ZeroGPT", "Sapling", "Copyleaks", "AssetFeed")
 
 
 def run_demo(text: str) -> list[DetectorResult]:
@@ -261,7 +287,7 @@ def run_parallel(text: str) -> list[DetectorResult]:
         for f in concurrent.futures.as_completed(futures):
             results.append(f.result())
     # preserve a stable display order
-    order = ["GPTZero", "Originality.ai", "ZeroGPT", "Sapling", "Copyleaks"]
+    order = ["GPTZero", "Originality.ai", "ZeroGPT", "Sapling", "Copyleaks", "AssetFeed"]
     results.sort(key=lambda r: order.index(r.name) if r.name in order else 99)
     return results
 
