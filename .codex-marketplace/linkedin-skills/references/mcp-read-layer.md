@@ -1,6 +1,6 @@
 # Reading backends: Apify (MCP) and SocialTap
 
-The bundle supports two read backends. The skill decides in this order:
+The bundle supports two read backends: Apify (default) and SocialTap (optional). The skill decides in this order:
 
 1. **`SOCIALTAP_API_KEY` set** → call `lib.SocialTapClient` (preferred). Caches
    (256 entries, 6h), normalizes to Apify-compatible shapes, costs one process.
