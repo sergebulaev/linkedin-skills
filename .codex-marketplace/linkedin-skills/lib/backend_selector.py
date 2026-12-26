@@ -34,6 +34,7 @@ import subprocess
 from typing import Any, Literal, Optional
 
 from ._env import load_env
+from .url_parser import parse_linkedin_url
 
 load_env()
 
@@ -165,8 +166,8 @@ def unpublish(post_group_id: Optional[str] = None, **kwargs: Any) -> Optional[di
     The counterpart to `publish(kind="post", ...)`. That call returns a
     `postGroupId`; pass it here to call the post back. Skills should surface
     this whenever a user reconsiders after approving, since on the publora tier
-    the post is already queued on Publora's side and nothing in the bundle
-    otherwise takes it down.
+    a scheduled post is already queued on Publora's side and nothing in the
+    bundle otherwise takes it down.
 
     **It cannot take down a post that already went out, and the name oversells
     that.** Once a post is live, Publora answers 409 `POST_IS_PUBLISHED` and
@@ -258,9 +259,12 @@ def publish(
         target_url: Where the draft will land (post URL for comments/replies,
             composer URL for new posts). Used in manual-mode copy-paste output.
         **kwargs: Backend-specific payload. For publora:
-            - comment: post_urn, platform_id, reaction_type (optional)
+            - comment: post_urn (optional, read from `target_url` when omitted),
+                       platform_id, reaction_type (optional)
             - reply:   post_urn, platform_id, parent_comment, reaction_type (optional)
-            - post:    platforms, scheduled_time (optional), media_urls (optional)
+            - post:    platforms, scheduled_time, media_urls (optional). Without
+                       `scheduled_time` Publora only saves a draft: nothing is
+                       published. To post now, pass a time a few minutes out.
             (`message` / `content` come from `draft_text`.)
 
     Returns:
@@ -295,7 +299,16 @@ def publish(
                 platform_id = None                # stay on the documented path
 
         if kind in ("comment", "reply"):
-            post_urn = kwargs["post_urn"]
+            post_urn = kwargs.get("post_urn")
+            if not post_urn and kind == "comment":
+                # Not for replies: one missing its URNs would land as a
+                # top-level comment instead of failing.
+                post_urn = parse_linkedin_url(target_url).get("post_urn")
+            if not post_urn:
+                raise ValueError(
+                    f"no post URN for this {kind}: pass post_urn=. "
+                    f"target_url was {target_url!r}"
+                )
             parent_comment = kwargs.get("parent_comment") if kind == "reply" else None
             reaction_type = kwargs.get("reaction_type")
             if reaction_type:

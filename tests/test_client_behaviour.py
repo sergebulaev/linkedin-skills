@@ -497,6 +497,102 @@ class PubloraCreatePostIdempotency(unittest.TestCase):
         self.assertEqual(second_call.args[0], "https://example.invalid/create-post")
 
 
+class PubloraVisibleWritesAreNotRepeated(unittest.TestCase):
+    """A second copy of a comment or reshare is public, and neither endpoint is
+    known to deduplicate. Resend only what certainly never arrived."""
+
+    WRITES = {
+        "comment": lambda c: c.create_comment(
+            post_urn="urn:li:activity:1", message="hi", platform_id="linkedin-test"),
+        "reshare": lambda c: c.create_reshare(
+            parent="urn:li:share:1", platform_id="linkedin-test"),
+    }
+
+    def client(self, *outcomes):
+        from lib.publora_client import PubloraClient
+
+        client = PubloraClient.__new__(PubloraClient)
+        client.timeout = 1
+        client._session = mock.Mock()
+        client._session.post.side_effect = list(outcomes)
+        return client
+
+    @staticmethod
+    def response(status):
+        return mock.Mock(status_code=status, json=lambda: {"success": status < 400})
+
+    def test_an_unclear_failure_is_raised_not_resent(self):
+        import requests
+        from lib.publora_client import PubloraError
+
+        failures = [requests.ReadTimeout("slow"), requests.ConnectionError("reset")]
+        failures += [self.response(status) for status in (408, 500, 502, 503, 504)]
+        for name, write in self.WRITES.items():
+            for failure in failures:
+                with self.subTest(write=name, failure=failure):
+                    client = self.client(failure, self.response(200))
+                    with self.assertRaisesRegex(PubloraError, "before retrying"):
+                        write(client)
+                    self.assertEqual(client._session.post.call_count, 1)
+
+    def test_a_status_quoted_in_the_error_body_does_not_trigger_a_resend(self):
+        from lib.publora_client import PubloraError
+
+        rejected = mock.Mock(status_code=400, json=lambda: {"error": "LinkedIn said HTTP 503"})
+        for name, write in self.WRITES.items():
+            with self.subTest(write=name), mock.patch("lib.publora_client.time.sleep"):
+                client = self.client(rejected, self.response(200))
+                with self.assertRaises(PubloraError):
+                    write(client)
+                self.assertEqual(client._session.post.call_count, 1)
+
+    def test_a_request_that_was_never_processed_is_resent(self):
+        import requests
+
+        for name, write in self.WRITES.items():
+            for failure in (requests.ConnectTimeout("no route"), self.response(429)):
+                with self.subTest(write=name, failure=failure), \
+                        mock.patch("lib.publora_client.time.sleep"):
+                    client = self.client(failure, self.response(200))
+                    self.assertEqual(write(client), {"success": True})
+                    self.assertEqual(client._session.post.call_count, 2)
+
+
+class PublishTargets(unittest.TestCase):
+    """`references/operating-rules.md` documents a comment with only a URL."""
+
+    URL = "https://www.linkedin.com/feed/update/urn:li:activity:7320867199693246465/"
+
+    def publish(self, *args, **kwargs):
+        from lib import backend_selector
+
+        client = mock.Mock()
+        env = {"PUBLORA_API_KEY": "k", "LINKEDIN_PLATFORM_ID": "linkedin-test"}
+        with mock.patch.dict("os.environ", env, clear=True), \
+                mock.patch("lib.publora_client.PubloraClient", return_value=client):
+            try:
+                backend_selector.publish(*args, **kwargs)
+            finally:
+                self.sent = client.create_comment
+        return client.create_comment.call_args.kwargs
+
+    def test_a_comment_takes_its_urn_from_the_url(self):
+        sent = self.publish("comment", "hi", self.URL)
+        self.assertEqual(sent["post_urn"], "urn:li:activity:7320867199693246465")
+
+    def test_an_explicit_urn_wins(self):
+        sent = self.publish("comment", "hi", self.URL, post_urn="urn:li:ugcPost:9")
+        self.assertEqual(sent["post_urn"], "urn:li:ugcPost:9")
+
+    def test_nothing_is_sent_without_a_urn(self):
+        cases = [("comment", "https://www.linkedin.com/feed/"), ("reply", self.URL)]
+        for kind, url in cases:
+            with self.subTest(kind=kind):
+                with self.assertRaisesRegex(ValueError, "post_urn"):
+                    self.publish(kind, "hi", url)
+                self.sent.assert_not_called()
+
+
 class MalformedJsonResponseTests(unittest.TestCase):
     def test_apify_malformed_json_raises_apify_error(self):
         from lib.apify_client import ApifyError, ApifyClient
