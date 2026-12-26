@@ -146,3 +146,70 @@ class DeletionStatusTrust(unittest.TestCase):
         client.delete_post(post_group_id="group", allow_live=True)
         client.get_post.assert_not_called()
         client._session.delete.assert_called_once()
+
+
+class AdditionalRedirectAndSetupBoundaries(unittest.TestCase):
+    def test_manual_mode_message_requires_both_publora_variables(self):
+        with mock.patch.dict(os.environ, {}, clear=True):
+            msg = backend_selector.manual_mode_message("draft", "https://www.linkedin.com/post/new/")
+        self.assertIn("PUBLORA_API_KEY", msg)
+        self.assertIn("LINKEDIN_PLATFORM_ID", msg)
+        self.assertNotIn("works the platform id out from the key on its own", msg)
+
+    def test_apify_and_pixfaro_clients_refuse_redirects(self):
+        from lib.apify_client import ApifyClient, ApifyError
+        from lib.pixfaro_client import PixfaroClient, PixfaroError
+
+        for status in (301, 302, 307, 308):
+            with self.subTest(client="apify", status=status):
+                client = ApifyClient(token=REVIEW_KEY)
+                client._session.trust_env = False
+                adapter = RedirectAdapter(status)
+                client._session.mount("https://", adapter)
+                with self.assertRaises(ApifyError):
+                    client._do_request("test/actor", {"limit": 1})
+                self.assertEqual(len(adapter.sent), 1)
+
+            with self.subTest(client="pixfaro", status=status):
+                client = PixfaroClient(api_key=REVIEW_KEY)
+                client._session.trust_env = False
+                adapter = RedirectAdapter(status)
+                client._session.mount("https://", adapter)
+                with self.assertRaises(PixfaroError) as caught:
+                    client.whoami()
+                self.assertFalse(caught.exception.retryable)
+                self.assertEqual(len(adapter.sent), 1)
+
+    def test_apify_and_pixfaro_diagnostics_disable_redirects(self):
+        from scripts import check_config
+
+        with mock.patch.dict(os.environ, {"APIFY_TOKEN": REVIEW_KEY}, clear=True), \
+                mock.patch("requests.get", return_value=mock.Mock(status_code=302)) as get:
+            check_config.check_apify(check_config.Report(), offline=False)
+            self.assertFalse(get.call_args.kwargs.get("allow_redirects", True))
+
+        with mock.patch.dict(os.environ, {"PIXFARO_TOKEN": REVIEW_KEY}, clear=True), \
+                mock.patch("requests.get", return_value=mock.Mock(status_code=302)) as get:
+            check_config.check_pixfaro(check_config.Report(), offline=False)
+            self.assertFalse(get.call_args.kwargs.get("allow_redirects", True))
+
+    def test_post_comment_reacts_to_parent_comment_when_replying(self):
+        import io
+        from scripts import post_comment
+
+        client = mock.Mock()
+        client.create_comment.return_value = {"comment": {"id": "c2"}}
+        url = "https://www.linkedin.com/posts/example-author_activity-7448808898326654978"
+        with mock.patch.dict(os.environ, {"LINKEDIN_PLATFORM_ID": "linkedin-1"}, clear=True), \
+                mock.patch("sys.argv", ["post_comment.py", url, "hi", "--reply-to", "111"]), \
+                mock.patch("builtins.input", return_value="yes"), \
+                mock.patch("scripts.post_comment.time.sleep"), \
+                mock.patch("scripts.post_comment.PubloraClient", return_value=client), \
+                mock.patch("sys.stdout", io.StringIO()):
+            rc = post_comment.main()
+        self.assertEqual(rc, 0)
+        self.assertEqual(
+            client.create_reaction.call_args.kwargs["post_urn"],
+            "urn:li:comment:(urn:li:activity:7448808898326654978,111)",
+        )
+

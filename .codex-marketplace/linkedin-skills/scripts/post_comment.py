@@ -73,9 +73,10 @@ def main() -> int:
         return 0
 
     client = PubloraClient()
+    react_target = parent_comment_urn or post_urn
     try:
         client.create_reaction(
-            post_urn=post_urn, platform_id=platform_id, reaction_type=args.reaction
+            post_urn=react_target, platform_id=platform_id, reaction_type=args.reaction
         )
         print(f"✓ reacted {args.reaction}")
     except Exception as e:

@@ -370,7 +370,12 @@ class ApifyClient:
                 "Content-Type": "application/json",
             },
             timeout=self.timeout,
+            allow_redirects=False,
         )
+        if 300 <= r.status_code < 400:
+            raise ApifyError(
+                f"HTTP {r.status_code}: authenticated redirects are refused"
+            )
         if r.status_code >= 400:
             try:
                 body = r.json()

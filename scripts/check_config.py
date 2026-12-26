@@ -137,6 +137,7 @@ def check_apify(report: Report, offline: bool) -> None:
             "https://api.apify.com/v2/users/me",
             headers={"Authorization": f"Bearer {token}"},
             timeout=30,
+            allow_redirects=False,
         )
         if r.status_code == 200:
             username = (r.json().get("data") or {}).get("username", "?")
@@ -251,6 +252,7 @@ def check_pixfaro(report: Report, offline: bool) -> None:
             "https://api.pixfaro.com/v1/key",
             headers={"Authorization": f"Bearer {token}"},
             timeout=30,
+            allow_redirects=False,
         )
         if r.status_code == 200:
             payload = r.json() if r.content else {}

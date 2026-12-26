@@ -51,7 +51,7 @@ COMMENT_URN_RE = re.compile(
 def parse_linkedin_url(url: str) -> ParsedLinkedInUrl:
     """Parse any LinkedIn post or comment URL into structured URNs.
 
-    >>> p = parse_linkedin_url("https://www.linkedin.com/posts/<author-handle>_activity-<id>")
+    >>> p = parse_linkedin_url("https://www.linkedin.com/posts/example-author_activity-7448808898326654978")
     >>> p["post_activity_id"]
     '7448808898326654978'
     >>> p["post_urn"]
