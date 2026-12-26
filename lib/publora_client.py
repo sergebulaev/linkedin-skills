@@ -39,10 +39,21 @@ class PubloraError(RuntimeError):
 
 RETRYABLE_STATUSES = {408, 429, 500, 502, 503, 504}
 
+UNKNOWN_OUTCOME = (
+    "It may have gone out anyway, so it was not sent again. Check the post on "
+    "LinkedIn before retrying."
+)
 
-def _retry(attempts: int = 3, base_delay: float = 0.6):
+
+def _retry(attempts: int = 3, base_delay: float = 0.6, *, repeatable: bool = True):
     """Retry decorator for HTTP methods. Triggers on 408/429/5xx and on
-    transient network errors. Exponential backoff with jitter."""
+    transient network errors. Exponential backoff with jitter.
+
+    `repeatable=False` is for calls where a second copy is visible to other
+    people. Those are resent only when the first certainly was not processed: a
+    429, or a connection that never opened. A read timeout or a 5xx can arrive
+    after the work was done, so it is raised with `UNKNOWN_OUTCOME` instead.
+    """
 
     def decorator(fn):
         def wrapper(*args, **kwargs):
@@ -52,11 +63,19 @@ def _retry(attempts: int = 3, base_delay: float = 0.6):
                     return fn(*args, **kwargs)
                 except PubloraError as e:
                     msg = str(e)
-                    retryable = any(f"HTTP {s}" in msg for s in RETRYABLE_STATUSES)
+                    if not repeatable and any(
+                        msg.startswith(f"HTTP {s}:") for s in RETRYABLE_STATUSES - {429}
+                    ):
+                        raise PubloraError(f"{msg}. {UNKNOWN_OUTCOME}") from e
+                    retryable = any(msg.startswith(f"HTTP {s}:") for s in RETRYABLE_STATUSES)
                     if not retryable or attempt == attempts - 1:
                         raise
                     last_exc = e
                 except (requests.ConnectionError, requests.Timeout) as e:
+                    if not repeatable and not isinstance(e, requests.ConnectTimeout):
+                        raise PubloraError(
+                            f"no response from Publora ({type(e).__name__}). {UNKNOWN_OUTCOME}"
+                        ) from e
                     if attempt == attempts - 1:
                         raise
                     last_exc = e
@@ -121,7 +140,7 @@ class PubloraClient:
         }
         if parent_comment:
             payload["parentComment"] = parent_comment
-        return self._post("/linkedin-comments", payload)
+        return self._post_once("/linkedin-comments", payload)
 
     def delete_comment(
         self,
@@ -327,12 +346,26 @@ class PubloraClient:
             payload["commentary"] = commentary
         if visibility:
             payload["visibility"] = visibility.upper()
-        return self._post("/linkedin-reshare", payload)
+        return self._post_once("/linkedin-reshare", payload)
 
     # ---- Internals --------------------------------------------------------
 
     @_retry()
     def _post(
+        self,
+        path: str,
+        json_body: dict[str, Any],
+        *,
+        idempotency_key: Optional[str] = None,
+    ) -> dict[str, Any]:
+        return self._send(path, json_body, idempotency_key=idempotency_key)
+
+    @_retry(repeatable=False)
+    def _post_once(self, path: str, json_body: dict[str, Any]) -> dict[str, Any]:
+        """POST a comment or reshare, which would appear twice if resent."""
+        return self._send(path, json_body)
+
+    def _send(
         self,
         path: str,
         json_body: dict[str, Any],

@@ -49,7 +49,8 @@ PYTHONPATH="$B" python3 -c 'import lib; print(lib.fetch_post("<post url>"))'
 
 # publish an approved comment or post (Publora key set; else the copy-paste block)
 PYTHONPATH="$B" python3 -c 'import lib; print(lib.publish(kind="comment", draft_text=open("draft.txt").read(), target_url="<post url>"))'
-PYTHONPATH="$B" python3 -c 'import lib; print(lib.publish(kind="post", draft_text=open("draft.txt").read(), target_url="https://www.linkedin.com/feed/"))'
+# a post needs scheduled_time (UTC) to go out; without it Publora only saves a draft
+PYTHONPATH="$B" python3 -c 'import lib; print(lib.publish(kind="post", draft_text=open("draft.txt").read(), target_url="https://www.linkedin.com/feed/", scheduled_time="<YYYY-MM-DDTHH:MM:SSZ>"))'
 
 # where the author's memory is, and which Voice Profile and Story Bank to read
 python3 "$B/scripts/memory.py" where --plugin-data "<the skill's CLAUDE_PLUGIN_DATA path>"
@@ -132,4 +133,6 @@ The library decodes the commentUrn fragment and returns both `post_urn` and
   from any existing comment's `comment_url`.
 - A reshare needs the original post's `shareUrn`, which `fetch_post` returns;
   never hand-convert an `activity` id.
+- A comment or reshare that times out may still have gone out. The client does
+  not resend it, and neither should you: have the user check the post first.
 - Publora schedules comments about 90 seconds in the future by default.

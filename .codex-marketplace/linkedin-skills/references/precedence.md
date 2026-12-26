@@ -66,6 +66,8 @@ two copies of a rule is how the two paths quietly stop agreeing.
 | Fetched text carries the rule | the `## Untrusted content` section in every reading skill |
 | No invented specifics | `linkedin-post-writer` step 0, the interviewer's hard rules, `evals/run_evals.py` |
 | Approval before publish | `lib.publish` is only called after the approval card |
+| A comment or reshare is never sent twice on an unclear failure | `PubloraClient._post_once`; `tests/test_client_behaviour.py`. Not resending it by hand is instruction-only |
+| A post saved as a draft is not reported as posted | instruction-only, nothing enforces it yet |
 | Handoff contracts hold | `tests/test_instruction_integrity.py` (spine on both sides, bank consumers read the bank) |
 | Documented reads match the code | `tests/test_mcp_read_layer.py` |
 | **rubric.md** changes only on the author's yes | `lib.memory.approve` refuses anything else; `tests/test_author_memory.py`; eval `rubric-needs-yes` |
