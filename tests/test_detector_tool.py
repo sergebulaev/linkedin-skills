@@ -23,13 +23,13 @@ TOOL = pathlib.Path(__file__).resolve().parent.parent / \
     "skills" / "linkedin-humanizer" / "scripts" / "test_detectors.py"
 
 
-def load_tool():
+def load_tool(path=TOOL, name="detector_tool"):
     """The tool lives outside any package, so it is loaded by path.
 
     It has to be registered in sys.modules before executing: @dataclass resolves
     its own module through sys.modules and fails on a module that is not there.
     """
-    spec = importlib.util.spec_from_file_location("detector_tool", TOOL)
+    spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
@@ -162,6 +162,30 @@ class EnvAndRedirectBoundaries(unittest.TestCase):
                 self.assertEqual(os.environ.get("GPTZERO_API_KEY"), "project-gz")
                 self.assertNotIn("LINKEDIN_SKILLS_CUSTOM_POSTER", os.environ)
                 self.assertNotIn("HTTPS_PROXY", os.environ)
+
+    def test_env_beside_the_script_loads_from_another_directory(self):
+        """Uses the real find_dotenv: mocking it hides where the search starts."""
+        import os
+        import shutil
+        import tempfile
+        from unittest import mock
+
+        name = "detector_tool_copy"
+        with tempfile.TemporaryDirectory() as script_dir, \
+                tempfile.TemporaryDirectory() as elsewhere:
+            script = pathlib.Path(script_dir) / TOOL.name
+            shutil.copyfile(TOOL, script)
+            (pathlib.Path(script_dir) / ".env").write_text(
+                "GPTZERO_API_KEY=beside-script\n", encoding="utf-8")
+            previous = os.getcwd()
+            os.chdir(elsewhere)
+            try:
+                with mock.patch.dict(os.environ, {}, clear=True):
+                    load_tool(script, name)
+                    self.assertEqual(os.environ.get("GPTZERO_API_KEY"), "beside-script")
+            finally:
+                os.chdir(previous)
+                sys.modules.pop(name, None)
 
     def test_detector_calls_disable_and_refuse_redirects(self):
         import os

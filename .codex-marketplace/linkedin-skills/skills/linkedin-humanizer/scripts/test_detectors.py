@@ -47,7 +47,9 @@ def _load_detector_env() -> None:
     try:
         from dotenv import dotenv_values, find_dotenv
 
-        env_path = find_dotenv(usecwd=True)
+        # No usecwd: search upward from this script, as load_dotenv() did, so a
+        # .env beside it is found whatever directory the tool is run from.
+        env_path = find_dotenv()
         if not env_path:
             return
         values = dotenv_values(env_path)
