@@ -148,8 +148,10 @@ rather this went out on approval, there are two ways:
   connector settings. One click, no key on disk, nothing to rotate.
 - **Anywhere else:** sign up at {PUBLORA_SIGNUP_URL} (free tier covers 15
   LinkedIn posts a month), connect LinkedIn under Channels, copy the API key
-  from the API section, and put `PUBLORA_API_KEY=sk_...` in `.env`. The bundle
-  works the platform id out from the key on its own.
+  from the API section, copy your LinkedIn channel's `linkedin-...` ID from
+  Channels, and put both `PUBLORA_API_KEY=sk_...` and
+  `LINKEDIN_PLATFORM_ID=linkedin-...` in `.env` (or run
+  `python3 scripts/selftest.py` after setting the key to print the ID).
 {_half_configured()}"""
 
 

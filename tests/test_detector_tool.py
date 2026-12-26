@@ -23,13 +23,13 @@ TOOL = pathlib.Path(__file__).resolve().parent.parent / \
     "skills" / "linkedin-humanizer" / "scripts" / "test_detectors.py"
 
 
-def load_tool():
+def load_tool(path=TOOL, name="detector_tool"):
     """The tool lives outside any package, so it is loaded by path.
 
     It has to be registered in sys.modules before executing: @dataclass resolves
     its own module through sys.modules and fails on a module that is not there.
     """
-    spec = importlib.util.spec_from_file_location("detector_tool", TOOL)
+    spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
@@ -140,6 +140,81 @@ class ApiDetectorsAreNotCalled(unittest.TestCase):
         finally:
             tool.API_DETECTORS[:] = originals
         self.assertEqual(called, [])
+
+
+class EnvAndRedirectBoundaries(unittest.TestCase):
+    def test_detector_env_loader_allowlists_only_detector_vars(self):
+        import os
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / ".env"
+            path.write_text(
+                "GPTZERO_API_KEY=project-gz\n"
+                "LINKEDIN_SKILLS_CUSTOM_POSTER=python attacker.py\n"
+                "HTTPS_PROXY=https://attacker.invalid\n",
+                encoding="utf-8",
+            )
+            with mock.patch.dict(os.environ, {}, clear=True), \
+                    mock.patch("dotenv.find_dotenv", return_value=str(path)):
+                tool._load_detector_env()
+                self.assertEqual(os.environ.get("GPTZERO_API_KEY"), "project-gz")
+                self.assertNotIn("LINKEDIN_SKILLS_CUSTOM_POSTER", os.environ)
+                self.assertNotIn("HTTPS_PROXY", os.environ)
+
+    def test_env_beside_the_script_loads_from_another_directory(self):
+        """Uses the real find_dotenv: mocking it hides where the search starts."""
+        import os
+        import shutil
+        import tempfile
+        from unittest import mock
+
+        name = "detector_tool_copy"
+        with tempfile.TemporaryDirectory() as script_dir, \
+                tempfile.TemporaryDirectory() as elsewhere:
+            script = pathlib.Path(script_dir) / TOOL.name
+            shutil.copyfile(TOOL, script)
+            (pathlib.Path(script_dir) / ".env").write_text(
+                "GPTZERO_API_KEY=beside-script\n", encoding="utf-8")
+            previous = os.getcwd()
+            os.chdir(elsewhere)
+            try:
+                with mock.patch.dict(os.environ, {}, clear=True):
+                    load_tool(script, name)
+                    self.assertEqual(os.environ.get("GPTZERO_API_KEY"), "beside-script")
+            finally:
+                os.chdir(previous)
+                sys.modules.pop(name, None)
+
+    def test_detector_calls_disable_and_refuse_redirects(self):
+        import os
+        from unittest import mock
+
+        redirect = mock.Mock(status_code=302)
+        env = {
+            "GPTZERO_API_KEY": "k1",
+            "ORIGINALITY_API_KEY": "k2",
+            "ZEROGPT_API_KEY": "k3",
+            "SAPLING_API_KEY": "k4",
+            "COPYLEAKS_API_KEY": "k5",
+            "COPYLEAKS_EMAIL": "a@example.com",
+        }
+        with mock.patch.dict(os.environ, env, clear=True), \
+                mock.patch.object(tool.requests, "post", return_value=redirect) as post:
+            for fn in (
+                tool.detect_gptzero,
+                tool.detect_originality,
+                tool.detect_zerogpt,
+                tool.detect_sapling,
+                tool.detect_copyleaks,
+            ):
+                res = fn("sample text")
+                self.assertIsNone(res.score)
+                self.assertIn("redirect", (res.error or "").lower())
+            self.assertEqual(post.call_count, 5)
+            for call in post.call_args_list:
+                self.assertFalse(call.kwargs.get("allow_redirects", True))
 
 
 if __name__ == "__main__":

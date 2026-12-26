@@ -230,7 +230,9 @@ class PixfaroClient:
         ("shown once at creation: copy it fully, or mint a new one")."""
         url = f"{BASE_URL}/key"
         try:
-            r = self._session.get(url, headers=self._headers(), timeout=self.timeout)
+            r = self._session.get(
+                url, headers=self._headers(), timeout=self.timeout, allow_redirects=False
+            )
         except requests.RequestException as e:
             raise PixfaroError(f"request failed: {e}", retryable=True) from e
         return self._handle(r)
@@ -240,7 +242,9 @@ class PixfaroClient:
         """GET /v1/models — live model catalog + per-tier pricing."""
         url = f"{BASE_URL}/models"
         try:
-            r = self._session.get(url, headers=self._headers(), timeout=self.timeout)
+            r = self._session.get(
+                url, headers=self._headers(), timeout=self.timeout, allow_redirects=False
+            )
         except requests.RequestException as e:
             raise PixfaroError(f"request failed: {e}", retryable=True) from e
         out = self._handle(r)
@@ -360,7 +364,9 @@ class PixfaroClient:
     def _get(self, path: str) -> dict[str, Any]:
         url = f"{BASE_URL}{path}"
         try:
-            r = self._session.get(url, headers=self._headers(), timeout=self.timeout)
+            r = self._session.get(
+                url, headers=self._headers(), timeout=self.timeout, allow_redirects=False
+            )
         except requests.RequestException as e:
             raise PixfaroError(f"request failed: {e}", retryable=True) from e
         return self._handle(r)
@@ -368,13 +374,25 @@ class PixfaroClient:
     def _post(self, path: str, json_body: dict[str, Any]) -> dict[str, Any]:
         url = f"{BASE_URL}{path}"
         try:
-            r = self._session.post(url, json=json_body, headers=self._headers(), timeout=self.timeout)
+            r = self._session.post(
+                url,
+                json=json_body,
+                headers=self._headers(),
+                timeout=self.timeout,
+                allow_redirects=False,
+            )
         except requests.RequestException as e:
             raise PixfaroError(f"request failed: {e}", retryable=True) from e
         return self._handle(r)
 
     @staticmethod
     def _handle(r: requests.Response) -> dict[str, Any]:
+        if 300 <= r.status_code < 400:
+            raise PixfaroError(
+                f"HTTP {r.status_code}: authenticated redirects are refused",
+                status_code=r.status_code,
+                retryable=False,
+            )
         if r.status_code >= 400:
             detail = ""
             try:

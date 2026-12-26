@@ -32,11 +32,41 @@ except ImportError:
     print("ERROR: install requests first  ->  pip install requests", file=sys.stderr)
     sys.exit(1)
 
-try:
-    from dotenv import load_dotenv
-    load_dotenv()
-except ImportError:
-    pass  # dotenv optional
+_DETECTOR_ENV_VARS = (
+    "GPTZERO_API_KEY",
+    "ORIGINALITY_API_KEY",
+    "ZEROGPT_API_KEY",
+    "SAPLING_API_KEY",
+    "COPYLEAKS_API_KEY",
+    "COPYLEAKS_EMAIL",
+)
+
+
+def _load_detector_env() -> None:
+    """Load only detector credentials from .env, preserving launch env vars."""
+    try:
+        from dotenv import dotenv_values, find_dotenv
+
+        # No usecwd: search upward from this script, as load_dotenv() did, so a
+        # .env beside it is found whatever directory the tool is run from.
+        env_path = find_dotenv()
+        if not env_path:
+            return
+        values = dotenv_values(env_path)
+        for name in _DETECTOR_ENV_VARS:
+            value = values.get(name)
+            if value is not None:
+                os.environ.setdefault(name, value)
+    except ImportError:
+        pass  # dotenv optional
+
+
+def _check_no_redirect(r: requests.Response) -> None:
+    if 300 <= r.status_code < 400:
+        raise RuntimeError(f"HTTP {r.status_code}: authenticated redirects are refused")
+
+
+_load_detector_env()
 
 
 # ---------------------------------------------------------------------------
@@ -64,7 +94,9 @@ def detect_gptzero(text: str) -> DetectorResult:
             headers={"x-api-key": key, "Content-Type": "application/json"},
             json={"document": text},
             timeout=30,
+            allow_redirects=False,
         )
+        _check_no_redirect(r)
         r.raise_for_status()
         data = r.json()
         prob = data["documents"][0]["class_probabilities"]["ai"]
@@ -83,7 +115,9 @@ def detect_originality(text: str) -> DetectorResult:
             headers={"X-OAI-API-KEY": key, "Content-Type": "application/json"},
             json={"content": text, "title": "detector-test"},
             timeout=30,
+            allow_redirects=False,
         )
+        _check_no_redirect(r)
         r.raise_for_status()
         data = r.json()
         prob = data["score"]["ai"]
@@ -102,7 +136,9 @@ def detect_zerogpt(text: str) -> DetectorResult:
             headers={"ApiKey": key, "Content-Type": "application/json"},
             json={"input_text": text},
             timeout=30,
+            allow_redirects=False,
         )
+        _check_no_redirect(r)
         r.raise_for_status()
         data = r.json()
         score = data["data"]["fakePercentage"]   # 0-100 already
@@ -120,7 +156,9 @@ def detect_sapling(text: str) -> DetectorResult:
             "https://api.sapling.ai/api/v1/aidetect",
             json={"key": key, "text": text},
             timeout=30,
+            allow_redirects=False,
         )
+        _check_no_redirect(r)
         r.raise_for_status()
         data = r.json()
         prob = data["score"]
@@ -143,7 +181,9 @@ def detect_copyleaks(text: str) -> DetectorResult:
             "https://id.copyleaks.com/v3/account/login/api",
             json={"email": email, "key": key},
             timeout=30,
+            allow_redirects=False,
         )
+        _check_no_redirect(login)
         login.raise_for_status()
         token = login.json()["access_token"]
 
@@ -157,7 +197,9 @@ def detect_copyleaks(text: str) -> DetectorResult:
             },
             json={"text": text},
             timeout=60,
+            allow_redirects=False,
         )
+        _check_no_redirect(r)
         r.raise_for_status()
         data = r.json()
         raw = float(data["summary"]["ai"])
