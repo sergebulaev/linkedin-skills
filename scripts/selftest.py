@@ -151,6 +151,18 @@ def probe(url, headers, timeout=30):
         return None, exc
 
 
+def add_unverified(phase: Phase, name: str, status, response, rejected: str) -> None:
+    """Report a probe that did not answer 200. Only 401 and 403 are about the
+    key: a dropped network or an outage says nothing about it."""
+    if status is None:
+        phase.add(WARN, name, f"could not be reached ({type(response).__name__}); "
+                              "the key itself may be fine")
+    elif status in (401, 403):
+        phase.add(FAIL, name, rejected)
+    else:
+        phase.add(FAIL, name, f"unexpected HTTP {status}; the key itself may be fine")
+
+
 def phase_accounts(offline: bool) -> tuple[Phase, dict]:
     phase = Phase("Accounts")
     live = {"apify": False, "publora": False, "pixfaro": False}
@@ -184,7 +196,8 @@ def phase_accounts(offline: bool) -> tuple[Phase, dict]:
             phase.add(PASS, "Apify", f"{user.get('username')} on {plan}{headroom}")
             live["apify"] = True
         else:
-            phase.add(FAIL, "Apify", f"token rejected (HTTP {status}); reading falls back to paste")
+            add_unverified(phase, "Apify", status, r,
+                           f"token rejected (HTTP {status}); reading falls back to paste")
 
     # --- Publora: writing. Needs both halves to auto-post.
     key, platform = os.getenv("PUBLORA_API_KEY"), os.getenv("LINKEDIN_PLATFORM_ID")
@@ -193,7 +206,7 @@ def phase_accounts(offline: bool) -> tuple[Phase, dict]:
     elif offline:
         phase.add(PASS, "Publora", "key present, not verified offline")
     else:
-        status, _ = probe("https://api.publora.com/api/v1/platform-limits", {"x-publora-key": key})
+        status, r = probe("https://api.publora.com/api/v1/platform-limits", {"x-publora-key": key})
         if status == 200:
             if platform:
                 phase.add(PASS, "Publora", "key valid, platform id set: posting is automatic")
@@ -218,7 +231,7 @@ def phase_accounts(offline: bool) -> tuple[Phase, dict]:
                         phase.add(WARN, "  no LinkedIn connection",
                                   "connect one at app.publora.com, then re-run")
         else:
-            phase.add(FAIL, "Publora", f"key rejected (HTTP {status})")
+            add_unverified(phase, "Publora", status, r, f"key rejected (HTTP {status})")
 
     # --- Pixfaro: images. /v1/models is public, so it proves nothing: use /v1/key.
     pix = os.getenv("PIXFARO_TOKEN") or os.getenv("PIXFARO_API_KEY")
@@ -244,7 +257,8 @@ def phase_accounts(offline: bool) -> tuple[Phase, dict]:
             if not body.get("email_verified", True):
                 phase.add(WARN, "  Pixfaro email", "unverified; generation stays blocked")
         else:
-            phase.add(FAIL, "Pixfaro", f"token rejected (HTTP {status}); keys are shown once")
+            add_unverified(phase, "Pixfaro", status, r,
+                           f"token rejected (HTTP {status}); keys are shown once")
     return phase, live
 
 
