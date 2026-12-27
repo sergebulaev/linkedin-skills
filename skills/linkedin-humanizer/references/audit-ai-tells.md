@@ -127,7 +127,7 @@ _VERB_GROUP = "|".join(_VERB_STEMS)
 
 # DENSITY-SCORED markers: count hits per paragraph. 3+ = rewrite paragraph, 2 = replace weakest, 1 = leave.
 DENSITY_PATTERNS = {
-    "vocab_verbs": rf"\b(?:{_VERB_GROUP})(?:e|es|ed|ing|s)?\b",
+    "vocab_verbs": rf"(?i)\b(?:{_VERB_GROUP})(?:e|es|ed|ing|s)?\b",
     "vocab_2026": r"(?i)\b(significant(ly)?|crucial(ly)?|notably|particularly|comprehensive|insights?|robust|landscape|nuanced|multifaceted|holistic|seamless|ecosystem)\b",
     "adverb_filler": r"(?i)\b(fundamentally|essentially|ultimately|arguably|certainly|definitely|undoubtedly)\b",
     "ing_opener": r"(?m)^[\s>*\-]*[A-Z][a-z]+ing\b[^.\n]{0,60},",
@@ -176,6 +176,7 @@ def paragraph_density(paragraph: str) -> int:
 assert re.search(DENSITY_PATTERNS["vocab_verbs"], "We harnessed cross-functional synergy.")
 assert re.search(DENSITY_PATTERNS["vocab_verbs"], "We fostered alignment.")
 assert re.search(DENSITY_PATTERNS["vocab_verbs"], "We unlocked 47% gains.")
+assert re.search(DENSITY_PATTERNS["vocab_verbs"], "Unlock 47% gains.")
 assert re.search(DENSITY_PATTERNS["ing_opener"], "Leveraging our data, we cut churn.")
 assert re.search(DENSITY_PATTERNS["linkedin_2026"], "The work quietly compounds.")
 assert re.search(DENSITY_PATTERNS["linkedin_2026_matters"], "Consistency matters.")
