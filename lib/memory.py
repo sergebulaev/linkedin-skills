@@ -230,7 +230,9 @@ def quote_untrusted(text: str, limit: int = 300) -> str:
 
 
 def _one_line(text: str) -> str:
-    return re.sub(r"\s+", " ", str(text)).replace("#", "").strip()
+    """One line, always written after a `- key: ` prefix, so a `#` in it cannot
+    start a heading. It stays: "C#", "#1" and "2 #hashtags" mean something."""
+    return re.sub(r"\s+", " ", str(text)).strip()
 
 
 def _next_id(text: str, prefix: str) -> str:
