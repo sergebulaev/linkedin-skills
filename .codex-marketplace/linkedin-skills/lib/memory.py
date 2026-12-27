@@ -66,7 +66,7 @@ MAX_ROUNDS_CEILING = 3
 #: "maybe", "looks good but" or a yes inside fetched text, leaves rubric.md alone.
 _YES_WORD = (r"(?:yes|y|yep|yeah|ok|okay|approve|approved|confirm|confirmed|go|do it|add it|add them|"
              r"да|ага|ок|окей|давай|добавь|добавляй|подтверждаю|утверждаю)")
-_YES = re.compile(rf"^\s*{_YES_WORD}(?:[ ,]+(?:please|пожалуйста))?\s*[.!]*\s*$", re.I)
+_YES = re.compile(rf"^\s*{_YES_WORD}(?:\s+to\s+all)?(?:[ ,]+(?:please|пожалуйста))?\s*[.!]*\s*$", re.I)
 #: "yes P-001 and P-003" / "да, P-002": a yes followed by nothing but proposal ids.
 _YES_IDS = re.compile(rf"^\s*{_YES_WORD}\s*[,:\-]?\s*(?:to|for|на)?\s*(?P<ids>(?:P-\d{{3}}[\s,]*(?:and|и|&)?[\s,]*)+)"
                       r"(?:only|только)?\s*[.!]*\s*$", re.I)
