@@ -392,6 +392,59 @@ class UnpublishLimits(unittest.TestCase):
         self.assertIn("nothing", result["message"].lower())
 
 
+class OverlongComments(unittest.TestCase):
+    """The reaction goes out before the comment, so a comment that can never be
+    sent has to be refused before the reaction, not after it."""
+
+    URN = "urn:li:activity:7320867199693246465"
+    ENV = {"PUBLORA_API_KEY": "k", "LINKEDIN_PLATFORM_ID": "linkedin-test"}
+
+    def test_publish_sends_no_reaction_for_a_comment_it_will_refuse(self):
+        import requests
+        from lib import backend_selector
+        from lib.publora_client import PubloraError
+
+        for kind in ("comment", "reply"):
+            with self.subTest(kind=kind), \
+                    mock.patch.dict("os.environ", self.ENV, clear=True), \
+                    mock.patch.object(requests.Session, "post") as post:
+                with self.assertRaisesRegex(PubloraError, "1,250"):
+                    backend_selector.publish(kind, "x" * 1251, "https://example.invalid",
+                                             post_urn=self.URN, reaction_type="LIKE")
+                post.assert_not_called()
+
+    def test_a_comment_at_the_limit_still_goes_out_with_its_reaction(self):
+        import requests
+        from lib import backend_selector
+
+        ok = mock.Mock(status_code=200, json=lambda: {"success": True})
+        with mock.patch.dict("os.environ", self.ENV, clear=True), \
+                mock.patch.object(requests.Session, "post", return_value=ok) as post:
+            backend_selector.publish("comment", "x" * 1250, "https://example.invalid",
+                                     post_urn=self.URN, reaction_type="LIKE")
+        self.assertEqual([c.args[0].rsplit("/", 1)[-1] for c in post.call_args_list],
+                         ["linkedin-reactions", "linkedin-comments"])
+
+    def test_the_cli_refuses_before_asking_for_approval(self):
+        import contextlib
+        import io
+
+        from scripts import post_comment
+
+        url = f"https://www.linkedin.com/feed/update/{self.URN}/"
+        with mock.patch.dict("os.environ", self.ENV, clear=True), \
+                mock.patch("sys.argv", ["post_comment.py", url, "x" * 1251]), \
+                mock.patch("builtins.input", return_value="yes") as asked, \
+                mock.patch("scripts.post_comment.time.sleep"), \
+                mock.patch("scripts.post_comment.PubloraClient") as client, \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(post_comment.main(), 2)
+        self.assertIn("1251 chars", err.getvalue())
+        asked.assert_not_called()
+        client.assert_not_called()
+
+
 class ApifyResponseShapeTests(unittest.TestCase):
     def setUp(self):
         self.client = ApifyClient.__new__(ApifyClient)

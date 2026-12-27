@@ -32,6 +32,9 @@ import requests
 
 from ._env import load_env
 
+#: LinkedIn's cap on one comment or reply.
+COMMENT_MAX_CHARS = 1250
+
 
 class PubloraError(RuntimeError):
     pass
@@ -112,8 +115,8 @@ class PubloraClient:
         Returns:
             Publora response dict with `comment.id`, `comment.commentUrn`, etc.
         """
-        if len(message) > 1250:
-            raise PubloraError("message exceeds 1,250 char LinkedIn limit")
+        if len(message) > COMMENT_MAX_CHARS:
+            raise PubloraError(f"message exceeds {COMMENT_MAX_CHARS:,} char LinkedIn limit")
         payload = {
             "postedId": post_urn,
             "message": message,

@@ -21,6 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from lib import PubloraClient, parse_linkedin_url, render_approval_card
+from lib.publora_client import COMMENT_MAX_CHARS
 
 
 def main() -> int:
@@ -33,6 +34,11 @@ def main() -> int:
     ap.add_argument("--reply-to", default=None,
                     help="Parent comment ID for threaded replies (optional)")
     args = ap.parse_args()
+
+    if len(args.message) > COMMENT_MAX_CHARS:
+        print(f"✗ comment is {len(args.message)} chars, LinkedIn caps comments at "
+              f"{COMMENT_MAX_CHARS}", file=sys.stderr)
+        return 2
 
     parsed = parse_linkedin_url(args.url)
     if not parsed.get("post_urn"):

@@ -281,7 +281,15 @@ def publish(
 
     if backend == "publora":
         # Local import so manual-tier users never need `requests` installed.
-        from .publora_client import PubloraClient
+        from .publora_client import COMMENT_MAX_CHARS, PubloraClient, PubloraError
+
+        # Before the reaction below: it is public, and would be left standing
+        # alone when create_comment then refuses the text.
+        if kind in ("comment", "reply") and len(draft_text) > COMMENT_MAX_CHARS:
+            raise PubloraError(
+                f"{kind} is {len(draft_text)} chars, LinkedIn caps comments at "
+                f"{COMMENT_MAX_CHARS:,}. Nothing was sent."
+            )
 
         client = PubloraClient()
         platform_id = kwargs.get("platform_id") or os.getenv("LINKEDIN_PLATFORM_ID")
