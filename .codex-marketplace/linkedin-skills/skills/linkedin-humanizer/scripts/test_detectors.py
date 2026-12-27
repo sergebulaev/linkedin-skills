@@ -195,7 +195,10 @@ def detect_manual(name: str, url: str, text: str) -> DetectorResult:
     print(f"\n--- MANUAL: {name} ---")
     print(f"  URL: {url}")
     print(f"  Paste this text (first 80 chars shown): {text[:80]}...")
-    raw = input(f"  Score from {name} (0-100, or blank to skip): ").strip()
+    try:
+        raw = input(f"  Score from {name} (0-100, or blank to skip): ").strip()
+    except EOFError:
+        return DetectorResult(name, None, "skipped, no terminal to type a score in")
     if not raw:
         return DetectorResult(name, None, "skipped")
     try:
@@ -268,6 +271,15 @@ def run_parallel(text: str) -> list[DetectorResult]:
 
 def run_manual(text: str) -> list[DetectorResult]:
     return [detect_manual(name, url, text) for name, url in MANUAL_DETECTORS.items()]
+
+
+def ask_on_terminal() -> None:
+    """Take the manual scores from the terminal itself: the draft was read from
+    stdin to its end, so a prompt there would only ever see EOF."""
+    try:
+        sys.stdin = open("CONIN$" if os.name == "nt" else "/dev/tty", encoding="utf-8")
+    except OSError:
+        pass  # no terminal (CI, an agent): detect_manual reports a skip
 
 
 def render_report(text: str, results: list[DetectorResult]) -> dict:
@@ -349,6 +361,8 @@ def main():
     else:
         results = run_parallel(text)
     if args.manual:
+        if not args.text:
+            ask_on_terminal()
         results.extend(run_manual(text))
 
     report = render_report(text, results)
