@@ -210,10 +210,17 @@ def phase_accounts(offline: bool) -> tuple[Phase, dict]:
                     rows = rows.get("connections") or rows.get("data") or rows
                     linked = [c for c in rows if str(c.get("platformId", "")).startswith("linkedin-")] \
                         if isinstance(rows, list) else []
+                    if len(linked) > 1:
+                        # Offering the first as the line to paste would publish
+                        # to an account the user never picked.
+                        phase.add(WARN, "  several LinkedIn channels",
+                                  "add only the one you want to post from")
                     if linked:
-                        phase.add(SKIP, "  add to .env",
-                                  f"LINKEDIN_PLATFORM_ID={linked[0]['platformId']}"
-                                  + (f"  ({linked[0].get('name')})" if linked[0].get("name") else ""))
+                        for c in linked:
+                            who = c.get("name") or c.get("displayName") or c.get("username")
+                            phase.add(SKIP, "  add to .env" if len(linked) == 1 else "  either",
+                                      f"LINKEDIN_PLATFORM_ID={c['platformId']}"
+                                      + (f"  ({who})" if who else ""))
                     else:
                         phase.add(WARN, "  no LinkedIn connection",
                                   "connect one at app.publora.com, then re-run")
