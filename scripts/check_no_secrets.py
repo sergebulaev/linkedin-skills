@@ -62,7 +62,7 @@ def main() -> int:
     problems: list[str] = []
 
     for rel in tracked_files():
-        if FORBIDDEN_NAMES.match(rel) and not TEMPLATE_NAMES.search(rel):
+        if FORBIDDEN_NAMES.search(rel) and not TEMPLATE_NAMES.search(rel):
             problems.append(
                 f"{rel}: a .env file is tracked. Untrack it with "
                 f"`git rm --cached {rel}`, then rotate anything it held: removing "
