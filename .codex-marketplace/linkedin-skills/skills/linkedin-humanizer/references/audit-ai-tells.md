@@ -137,14 +137,15 @@ DENSITY_PATTERNS = {
     "decaying_2024": r"(?i)\b(delve|delving|tapestry|realm|intricate|journey|paradigm)\b",
 }
 
-# SINGLE-HIT patterns: one match = fix.
+# SINGLE-HIT patterns: one match = fix. Apostrophes are ['\u2019] because pasted drafts
+# often carry the curly one.
 AI_PATTERNS = {
     "en_dash": r"\u2013",
     "double_dash": r"--",
     # Reveal bridges (reach-negative on LinkedIn).
-    "reveal_bridge": r"(?im)^(the (result|outcome|answer|lesson|catch|kicker|truth)\?|here'?s (what|how|why|the thing)\b|stop \w+[^.\n]{0,40}[.,] ?start \b|plot twist:)",
-    "inflated_symbolism": r"(?i)not just \w+, it'?s \w+",
-    "neg_parallel": r"(?i)\b(isn'?t|not) (about )?[^,.\n]{1,40}, it'?s (about )?\b",
+    "reveal_bridge": r"(?im)^(the (result|outcome|answer|lesson|catch|kicker|truth)\?|here['\u2019]?s (what|how|why|the thing)\b|stop \w+[^.\n]{0,40}[.,] ?start \b|plot twist:)",
+    "inflated_symbolism": r"(?i)not just \w+, it['\u2019]?s \w+",
+    "neg_parallel": r"(?i)\b(isn['\u2019]?t|not) (about )?[^,.\n]{1,40}, it['\u2019]?s (about )?\b",
     # Staccato / forced rhythm.
     "staccato_stack": r"(?m)^(\w+\. ){2,}\w+\.$",
     "one_word_paragraph": r"(?m)^\w+\.$",
@@ -152,11 +153,11 @@ AI_PATTERNS = {
     "all_none": r"(?i)\ball (of )?the \w+\. none of the \w+",
     "pseudo_socratic": r"(?i)\b(why|how)\? (because|simple)\b",
     # Sincerity announcements as opener or pivot.
-    "sincerity_marker": r"(?im)^[\s>*\-]*(let me be (honest|real|direct|clear)|i'?ll be (honest|real|direct)|honestly\?|honest (caveat|version|answer)|the honest (version|answer|truth) is|to be (direct|honest|transparent)|real talk|full transparency|can i be (honest|vulnerable)|not gonna lie|ngl|unpopular opinion)\b",
+    "sincerity_marker": r"(?im)^[\s>*\-]*(let me be (honest|real|direct|clear)|i['\u2019]?ll be (honest|real|direct)|honestly\?|honest (caveat|version|answer)|the honest (version|answer|truth) is|to be (direct|honest|transparent)|real talk|full transparency|can i be (honest|vulnerable)|not gonna lie|ngl|unpopular opinion)\b",
     # Case-insensitive opener match; allow leading whitespace, bullets, or quote marks.
-    "opener_filler": r"(?im)^[\s>*\-]*[\"'\u201c]?(In today's|Have you ever|Most people don't realize|Here's a hard truth)",
+    "opener_filler": r"(?im)^[\s>*\-]*[\"'\u201c]?(In today['\u2019]s|Have you ever|Most people don['\u2019]t realize|Here['\u2019]s a hard truth)",
     # Generic closing-question CTA: matches "What do you think?" / "What are your thoughts?" / "Thoughts?" / "Your take?" etc.
-    "closer_filler": r"(?i)(what (do|are) you (think|your? thought)|what(?:'s| is) your (take|thoughts?)|thoughts\?|agree or disagree\?|let me know in the comments|tag someone|let that sink in|that'?s the real story)",
+    "closer_filler": r"(?i)(what (do|are) you (think|your? thought)|what(?:['\u2019]s| is) your (take|thoughts?)|thoughts\?|agree or disagree\?|let me know in the comments|tag someone|let that sink in|that['\u2019]?s the real story)",
 }
 
 def em_dash_excess(text: str) -> int:
@@ -186,6 +187,7 @@ for _name, _pat in {**DENSITY_PATTERNS, **AI_PATTERNS}.items():
 assert re.search(AI_PATTERNS["closer_filler"], "What are your thoughts?")
 assert re.search(AI_PATTERNS["closer_filler"], "What's your take?")
 assert re.search(AI_PATTERNS["reveal_bridge"], "The result? We doubled.")
+assert re.search(AI_PATTERNS["reveal_bridge"], "Here\u2019s what we learned.")
 assert re.search(AI_PATTERNS["no_no_just"], "No meetings. No decks. Just code.")
 assert re.search(AI_PATTERNS["sincerity_marker"], "Let me be honest: this one hurt.")
 assert em_dash_excess("a \u2014 b " * 3 + "word " * 90) == 2
