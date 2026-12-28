@@ -11,10 +11,10 @@ through MCP produces records identical to `lib.fetch_*`.
 
 ## The connector
 
-One URL, four actors, nothing else:
+One URL, eight actors, nothing else:
 
 ```
-https://mcp.apify.com?actors=apimaestro/linkedin-post-detail,apimaestro/linkedin-post-comments-replies-engagements-scraper-no-cookies,apimaestro/linkedin-profile-comments,scraping_solutions/linkedin-posts-engagers-likers-and-commenters-no-cookies
+https://mcp.apify.com?actors=apimaestro/linkedin-post-detail,apimaestro/linkedin-post-comments-replies-engagements-scraper-no-cookies,apimaestro/linkedin-profile-comments,scraping_solutions/linkedin-posts-engagers-likers-and-commenters-no-cookies,khadinakbar/linkedin-profile-email-scraper,khadinakbar/linkedin-post-search-scraper,khadinakbar/linkedin-company-posts-scraper,khadinakbar/linkedin-people-search-scraper
 ```
 
 Add it as a custom connector and sign in with OAuth, or send
@@ -38,6 +38,10 @@ nobody chose.
 | Comments on a post | `apimaestro--linkedin-post-comments-replies-engagements-scra-1137` |
 | A user's recent comments | `apimaestro--linkedin-profile-comments` |
 | Likers and commenters | `scraping_solutions--linkedin-posts-engagers-likers-and-comm-cf07` |
+| A public profile (+ optional email/company) | `khadinakbar--linkedin-profile-email-scraper` |
+| Keyword / topic post search | `khadinakbar--linkedin-post-search-scraper` |
+| Company page posts | `khadinakbar--linkedin-company-posts-scraper` |
+| People search | `khadinakbar--linkedin-people-search-scraper` |
 
 The server rewrites `/` as `--` and truncates past about 60 characters, adding a
 short hash of the full actor id. The hash is stable: it is the same on repeated
@@ -142,6 +146,33 @@ Tool `scraping_solutions--linkedin-posts-engagers-likers-and-comm-cf07`, input
 
 A budget of zero or less is not a small read, it is a mistake: refuse it rather
 than rounding up to one and billing a run.
+
+### A public profile
+
+- Actor: `khadinakbar/linkedin-profile-email-scraper`
+- Input: `{"profileUrls": [url], "maxResults": 1, "includeEmail": false, "includeFullProfile": true, "includeCompany": false, "includePosts": false, "maxPostsPerProfile": 5}`
+- Set `includeEmail: true` only when the user explicitly asks for verified work email lookup.
+- Key fields: `full_name`, `headline`, `summary` (About), `location`, `profile_url`, `followers_count`, `connections_count`, `current_title`, `current_company_name`, `experience`, `education`, `skills`, `recommendations_count`, `email`, `email_status`, `company_size`, `company_industry`, `recent_posts`.
+
+### Keyword / topic post search
+
+- Actor: `khadinakbar/linkedin-post-search-scraper`
+- Input: `{"query": topic, "maxResults": 20, "datePosted": "last-week", "sortBy": "relevance", "contentType": ""}`
+- `datePosted` accepts `"any"`, `"last-hour"`, `"last-day"`, `"last-week"`, `"last-month"`, `"last-year"`. `sortBy` accepts `"relevance"` or `"date"`.
+- Key fields: `postUrl`, `postId`, `publishedAt`, `description`, `authorName`, `authorHeadline`, `authorUrl`, `likeCount`, `commentCount`, `shareCount`, `engagementCount`, `hashtags`.
+
+### Company page posts
+
+- Actor: `khadinakbar/linkedin-company-posts-scraper`
+- Input: `{"companyUrls": [company_url], "maxPosts": 20, "postedSince": "", "sortBy": "newest", "includeCompanyProfile": true}`
+- `sortBy` accepts `"newest"` or `"engagement"`.
+- Key fields: `companyName`, `companyFollowers`, `companyEmployeeCount`, `companyIndustry`, `postId`, `postUrl`, `text`, `datePublished`, `likeCount`, `commentCount`, `shareCount`, `engagementCount`, `hashtags`.
+
+### People search
+
+- Actor: `khadinakbar/linkedin-people-search-scraper`
+- Input: `{"maxResults": 20, "enrichProfiles": false}` plus at least one filter: `keywords`, `jobTitle`, `seniority`, `industry`, `location`, or `currentCompany`.
+- Key fields: `fullName`, `headline`, `currentCompany`, `location`, `profileUrl`, `publicIdentifier`, `snippet`.
 
 ## Precedence
 

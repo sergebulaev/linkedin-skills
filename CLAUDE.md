@@ -116,9 +116,10 @@ otherwise.
 
 ## Layer separation
 
-- **Read layer (Apify):** `lib/apify_client.py`. Four methods —
+- **Read layer (Apify):** `lib/apify_client.py`. Eight methods —
   `fetch_post`, `fetch_post_comments`, `fetch_user_recent_comments`,
-  `fetch_post_engagers`. All cached (256-entry LRU, 6h TTL, opt-out via
+  `fetch_post_engagers`, `fetch_profile`, `search_posts`,
+  `fetch_company_posts`, `search_people`. All cached (256-entry LRU, 6h TTL, opt-out via
   `force_refresh=True`). Skills should call these or the
   `lib.fetch_post(url)` wrapper that handles the APIFY_TOKEN-or-paste
   fallback.
