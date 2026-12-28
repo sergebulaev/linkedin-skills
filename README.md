@@ -4,6 +4,8 @@
 
 # LinkedIn Marketing Skills for Claude Code and Codex
 
+> 🌐 **English** · [Türkçe](README.tr.md)
+
 <p align="center">
   <a href="https://github.com/hesreallyhim/awesome-claude-code"><img src="https://awesome.re/mentioned-badge.svg" alt="Mentioned in Awesome Claude Code"></a>
   <img src="https://img.shields.io/github/v/release/sergebulaev/linkedin-skills?color=1E40AF&label=release" alt="Latest release">
