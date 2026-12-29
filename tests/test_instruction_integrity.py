@@ -191,14 +191,14 @@ class ReadLayerPromises(unittest.TestCase):
                     missing.append(f"{path.relative_to(ROOT)}: lib.{name}()")
         self.assertEqual(missing, [], "documents calling helpers lib does not export:\n  " + "\n  ".join(missing))
 
-    def test_the_profile_optimizer_asks_for_a_paste_not_a_url(self):
+    def test_the_profile_optimizer_fetches_profile_or_asks_for_paste(self):
         text = (ROOT / "skills" / "linkedin-profile-optimizer" / "SKILL.md").read_text(encoding="utf-8")
         intake = text.split("## Input", 1)[1].split("## Output", 1)[0]
 
+        self.assertIn("fetch_profile", intake,
+                      "the Input section must document fetch_profile for public URLs")
         self.assertIn("paste", intake.lower(),
-                      "the Input section must tell the user to paste the profile")
-        self.assertRegex(intake, r"cannot be fetched|no profile actor",
-                         "the Input section must say a profile URL cannot be read")
+                      "the Input section must keep the paste fallback when no read backend is configured")
 
 
 class SkillConventions(unittest.TestCase):
@@ -262,7 +262,7 @@ class SkillConventions(unittest.TestCase):
         missing = []
         for skill in SKILLS:
             text = (skill / "SKILL.md").read_text(encoding="utf-8")
-            reads = re.search(r"fetch_post|fetch_post_comments|fetch_user_recent_comments|fetch_post_engagers", text)
+            reads = re.search(r"fetch_post|fetch_post_comments|fetch_user_recent_comments|fetch_post_engagers|fetch_profile|search_posts|fetch_company_posts|search_people", text)
             if reads and "Untrusted content" not in text:
                 missing.append(skill.name)
         self.assertEqual(missing, [], "reads fetched text without the untrusted-content section:\n  " + "\n  ".join(missing))

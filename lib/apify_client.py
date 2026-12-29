@@ -8,7 +8,7 @@ Auth: APIFY_TOKEN env var (or constructor arg), sent as an
 `Authorization: Bearer` header (never as a `?token=` query parameter, which
 would leak the credential into proxy logs and error traces).
 
-Actors used (all no-cookies, public, "$1-$5 per 1,000 results"):
+Actors used (all no-cookies, public; each has its own price, see README.md):
   - apimaestro/linkedin-post-detail
       Fetch post body, author, stats, and the reshare `share_urn` by post URL
       (input key `post_urls`, no cookies). Output is nested and normalized to
@@ -24,6 +24,15 @@ Actors used (all no-cookies, public, "$1-$5 per 1,000 results"):
   - scraping_solutions/linkedin-posts-engagers-likers-and-commenters-no-cookies
       Fetch the people who liked or commented on a post. Use for engagement
       analytics (group by seniority, company, role, ICP fit).
+  - khadinakbar/linkedin-profile-email-scraper
+      Fetch one public profile by URL, with optional company details and work
+      email (both off by default).
+  - khadinakbar/linkedin-post-search-scraper
+      Search public posts by keyword.
+  - khadinakbar/linkedin-company-posts-scraper
+      Fetch a company page's public posts.
+  - khadinakbar/linkedin-people-search-scraper
+      Search public profiles by role, seniority, industry or location.
 
 Caching: in-process LRU (256 entries, 6h TTL). Pass `force_refresh=True` on
 any method to bypass. Retries on transient 408/429/5xx (3 attempts with
@@ -88,6 +97,47 @@ class ApifyClient:
     PROFILE_COMMENTS_ACTOR = "apimaestro~linkedin-profile-comments"
     POST_ENGAGERS_ACTOR = (
         "scraping_solutions~linkedin-posts-engagers-likers-and-commenters-no-cookies"
+    )
+    PROFILE_ACTOR = "khadinakbar~linkedin-profile-email-scraper"
+    POST_SEARCH_ACTOR = "khadinakbar~linkedin-post-search-scraper"
+    COMPANY_POSTS_ACTOR = "khadinakbar~linkedin-company-posts-scraper"
+    PEOPLE_SEARCH_ACTOR = "khadinakbar~linkedin-people-search-scraper"
+
+    POST_SEARCH_DATE_FILTERS = (
+        "any",
+        "last-hour",
+        "last-day",
+        "last-week",
+        "last-month",
+        "last-year",
+    )
+    POST_SEARCH_SORT_ORDERS = ("relevance", "date")
+    POST_SEARCH_CONTENT_TYPES = (
+        "",
+        "videos",
+        "images",
+        "live_videos",
+        "documents",
+        "collaborative_articles",
+        "jobs",
+    )
+    COMPANY_POSTS_SORT_ORDERS = ("newest", "engagement")
+
+    # Kept well below what the actors accept. A request that times out is
+    # retried, and every retry starts another billed run.
+    MAX_SEARCH_POSTS = 200
+    MAX_COMPANY_POSTS = 200
+    MAX_PEOPLE = 100
+
+    PEOPLE_SEARCH_SENIORITIES = (
+        "",
+        "Founder / Owner",
+        "C-level",
+        "VP",
+        "Director",
+        "Manager",
+        "Senior",
+        "Entry level",
     )
 
     def __init__(self, token: Optional[str] = None, timeout: float = 180.0):
@@ -305,6 +355,219 @@ class ApifyClient:
                 {**r, "type": r.get("type", kind)} for r in rows if isinstance(r, dict)
             ]
         return engagers[:max_items]
+
+    def fetch_profile(
+        self,
+        profile_url: str,
+        *,
+        include_email: bool = False,
+        include_company: bool = False,
+        include_posts: bool = False,
+        include_full_profile: bool = False,
+        max_posts: int = 5,
+        force_refresh: bool = False,
+    ) -> dict[str, Any]:
+        """Fetch a public LinkedIn profile by URL or public handle.
+
+        Returns a normalized dict with headline, summary (About), experience,
+        education, skills, follower count, recommendations count, and optional
+        company metadata, recent posts, and work email. `email_status` is
+        "verified", "risky" (catch-all domain, delivery unknown) or
+        "lookup_failed". Raises ApifyError when the actor has no profile to
+        return, so callers fall back to asking the user to paste.
+        """
+        cleaned = (profile_url or "").strip()
+        if not cleaned:
+            raise ValueError("profile_url must be a non-empty string")
+        if max_posts <= 0:
+            raise ValueError("max_posts must be greater than 0")
+
+        payload: dict[str, Any] = {
+            "profileUrls": [cleaned],
+            "maxResults": 1,
+            "includeEmail": bool(include_email),
+            "includeFullProfile": bool(include_full_profile),
+            "includeCompany": bool(include_company),
+            "includePosts": bool(include_posts),
+            "maxPostsPerProfile": min(max_posts, 50),
+        }
+        items = self._run_sync(
+            self.PROFILE_ACTOR, payload, force_refresh=force_refresh
+        )
+        if not items or not isinstance(items[0], dict):
+            raise ApifyError(
+                f"No profile data returned for {cleaned!r}. "
+                "Verify the profile is public and the URL or handle is valid."
+            )
+        # A missing or private profile comes back as a free row that carries only
+        # a status, not as an empty list.
+        status = items[0].get("_status")
+        if status and status != "scraped":
+            hint = (
+                "Temporary problem; try again later with force_refresh=True."
+                if status == "retry_later"
+                else "The profile is private, removed or unknown."
+            )
+            raise ApifyError(
+                f"No profile data returned for {cleaned!r} (status: {status}). {hint}"
+            )
+        return self._normalize_profile(items[0])
+
+    @staticmethod
+    def _normalize_profile(raw: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "full_name": raw.get("full_name"),
+            "headline": raw.get("headline"),
+            "summary": raw.get("summary"),
+            "location": raw.get("location"),
+            "profile_url": raw.get("profile_url") or raw.get("source_url"),
+            "public_identifier": raw.get("public_identifier"),
+            "followers_count": raw.get("followers_count"),
+            "connections_count": raw.get("connections_count"),
+            "current_title": raw.get("current_title"),
+            "current_company_name": raw.get("current_company_name"),
+            "years_of_experience": raw.get("years_of_experience"),
+            "months_in_current_role": raw.get("months_in_current_role"),
+            "experience": raw.get("experience") or [],
+            "education": raw.get("education") or [],
+            "skills": raw.get("skills") or [],
+            "recommendations_count": raw.get("recommendations_count"),
+            "email": raw.get("email"),
+            "email_status": raw.get("email_status"),
+            "email_quality_score": raw.get("email_quality_score"),
+            "company_size": raw.get("company_size"),
+            "company_employee_count": raw.get("company_employee_count"),
+            "company_industry": raw.get("company_industry"),
+            "recent_posts": raw.get("recent_posts") or [],
+            "_raw": raw,
+        }
+
+    def search_posts(
+        self,
+        query: str,
+        *,
+        max_results: int = 20,
+        date_posted: str = "last-week",
+        sort_by: str = "relevance",
+        content_type: str = "",
+        force_refresh: bool = False,
+    ) -> list[dict[str, Any]]:
+        """Search public LinkedIn posts by keyword (at most `MAX_SEARCH_POSTS`)."""
+        cleaned = (query or "").strip()
+        if not cleaned:
+            raise ValueError("query must be a non-empty string")
+        if max_results <= 0:
+            raise ValueError("max_results must be greater than 0")
+        if date_posted not in self.POST_SEARCH_DATE_FILTERS:
+            raise ValueError(
+                f"date_posted must be one of {self.POST_SEARCH_DATE_FILTERS}, "
+                f"got {date_posted!r}"
+            )
+        if sort_by not in self.POST_SEARCH_SORT_ORDERS:
+            raise ValueError(
+                f"sort_by must be one of {self.POST_SEARCH_SORT_ORDERS}, "
+                f"got {sort_by!r}"
+            )
+        if content_type not in self.POST_SEARCH_CONTENT_TYPES:
+            raise ValueError(
+                f"content_type must be one of {self.POST_SEARCH_CONTENT_TYPES}, "
+                f"got {content_type!r}"
+            )
+
+        payload: dict[str, Any] = {
+            "query": cleaned,
+            "maxResults": min(max_results, self.MAX_SEARCH_POSTS),
+            "datePosted": date_posted,
+            "sortBy": sort_by,
+            "contentType": content_type,
+            # The actor defaults to true. No skill uses the commenters' data.
+            "includeComments": False,
+        }
+        rows = self._run_sync(
+            self.POST_SEARCH_ACTOR, payload, force_refresh=force_refresh
+        )
+        return [r for r in rows if isinstance(r, dict)][:max_results]
+
+    def fetch_company_posts(
+        self,
+        company_url: str,
+        *,
+        max_posts: int = 20,
+        posted_since: str = "",
+        sort_by: str = "newest",
+        include_company_profile: bool = True,
+        force_refresh: bool = False,
+    ) -> list[dict[str, Any]]:
+        """Fetch public posts from a company page (at most `MAX_COMPANY_POSTS`)."""
+        cleaned = (company_url or "").strip()
+        if not cleaned:
+            raise ValueError("company_url must be a non-empty string")
+        if max_posts <= 0:
+            raise ValueError("max_posts must be greater than 0")
+        if sort_by not in self.COMPANY_POSTS_SORT_ORDERS:
+            raise ValueError(
+                f"sort_by must be one of {self.COMPANY_POSTS_SORT_ORDERS}, "
+                f"got {sort_by!r}"
+            )
+
+        payload: dict[str, Any] = {
+            "companyUrls": [cleaned],
+            "maxPosts": min(max_posts, self.MAX_COMPANY_POSTS),
+            "postedSince": posted_since,
+            "sortBy": sort_by,
+            "includeCompanyProfile": bool(include_company_profile),
+        }
+        rows = self._run_sync(
+            self.COMPANY_POSTS_ACTOR, payload, force_refresh=force_refresh
+        )
+        return [r for r in rows if isinstance(r, dict)][:max_posts]
+
+    def search_people(
+        self,
+        *,
+        keywords: str = "",
+        job_title: str = "",
+        seniority: str = "",
+        industry: str = "",
+        location: str = "",
+        current_company: str = "",
+        max_results: int = 20,
+        enrich_profiles: bool = False,
+        force_refresh: bool = False,
+    ) -> list[dict[str, Any]]:
+        """Search public profiles by role or keywords (at most `MAX_PEOPLE`)."""
+        if max_results <= 0:
+            raise ValueError("max_results must be greater than 0")
+        if seniority not in self.PEOPLE_SEARCH_SENIORITIES:
+            raise ValueError(
+                f"seniority must be one of {self.PEOPLE_SEARCH_SENIORITIES}, "
+                f"got {seniority!r}"
+            )
+
+        payload: dict[str, Any] = {
+            "maxResults": min(max_results, self.MAX_PEOPLE),
+            "enrichProfiles": bool(enrich_profiles),
+        }
+        filters = {
+            "keywords": keywords.strip(),
+            "jobTitle": job_title.strip(),
+            "seniority": seniority.strip(),
+            "industry": industry.strip(),
+            "location": location.strip(),
+            "currentCompany": current_company.strip(),
+        }
+        active = {k: v for k, v in filters.items() if v}
+        if not active:
+            raise ValueError(
+                "At least one search filter (keywords, job_title, seniority, "
+                "industry, location, or current_company) is required"
+            )
+        payload.update(active)
+
+        rows = self._run_sync(
+            self.PEOPLE_SEARCH_ACTOR, payload, force_refresh=force_refresh
+        )
+        return [r for r in rows if isinstance(r, dict)][:max_results]
 
     # ---- Cache helpers ----------------------------------------------------
 

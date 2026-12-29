@@ -68,6 +68,14 @@ def collect_payloads() -> list[tuple[str, str, dict]]:
              lambda: client.fetch_user_recent_comments(username="someone")),
             ("fetch_post_engagers",
              lambda: client.fetch_post_engagers(post_url="https://example.invalid/post")),
+            ("fetch_profile",
+             lambda: client.fetch_profile(profile_url="https://www.linkedin.com/in/example")),
+            ("search_posts",
+             lambda: client.search_posts(query="ai agents")),
+            ("fetch_company_posts",
+             lambda: client.fetch_company_posts(company_url="https://www.linkedin.com/company/example")),
+            ("search_people",
+             lambda: client.search_people(keywords="B2B founder", job_title="Founder")),
         ]
         for name, call in calls:
             label["name"] = name

@@ -74,7 +74,8 @@ class ActorsAndInputs(unittest.TestCase):
     def test_every_actor_the_client_calls_is_documented(self):
         """Actor ids appear as user/name in the doc and user~name in the client."""
         for attr in ("POST_ACTOR", "POST_COMMENTS_ACTOR", "PROFILE_COMMENTS_ACTOR",
-                     "POST_ENGAGERS_ACTOR"):
+                     "POST_ENGAGERS_ACTOR", "PROFILE_ACTOR", "POST_SEARCH_ACTOR",
+                     "COMPANY_POSTS_ACTOR", "PEOPLE_SEARCH_ACTOR"):
             actor = getattr(ApifyClient, attr)
             self.assertIn(actor.replace("~", "/"), self.doc,
                           f"{attr} ({actor}) is not in the MCP connector URL or mapping")
@@ -124,7 +125,8 @@ class RootActorTable(unittest.TestCase):
     #: the skills read (the root SKILL.md is never loaded by Claude Code).
     TABLES = ("references/operating-rules.md", "README.md")
     ACTORS = ("POST_ACTOR", "POST_COMMENTS_ACTOR", "PROFILE_COMMENTS_ACTOR",
-              "POST_ENGAGERS_ACTOR")
+              "POST_ENGAGERS_ACTOR", "PROFILE_ACTOR", "POST_SEARCH_ACTOR",
+              "COMPANY_POSTS_ACTOR", "PEOPLE_SEARCH_ACTOR")
 
     def tables(self):
         for name in self.TABLES:
