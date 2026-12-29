@@ -8,7 +8,7 @@ Auth: APIFY_TOKEN env var (or constructor arg), sent as an
 `Authorization: Bearer` header (never as a `?token=` query parameter, which
 would leak the credential into proxy logs and error traces).
 
-Actors used (all no-cookies, public, "$1-$5 per 1,000 results"):
+Actors used (all no-cookies, public; each has its own price, see README.md):
   - apimaestro/linkedin-post-detail
       Fetch post body, author, stats, and the reshare `share_urn` by post URL
       (input key `post_urls`, no cookies). Output is nested and normalized to
@@ -24,6 +24,15 @@ Actors used (all no-cookies, public, "$1-$5 per 1,000 results"):
   - scraping_solutions/linkedin-posts-engagers-likers-and-commenters-no-cookies
       Fetch the people who liked or commented on a post. Use for engagement
       analytics (group by seniority, company, role, ICP fit).
+  - khadinakbar/linkedin-profile-email-scraper
+      Fetch one public profile by URL, with optional company details and work
+      email (both off by default).
+  - khadinakbar/linkedin-post-search-scraper
+      Search public posts by keyword.
+  - khadinakbar/linkedin-company-posts-scraper
+      Fetch a company page's public posts.
+  - khadinakbar/linkedin-people-search-scraper
+      Search public profiles by role, seniority, industry or location.
 
 Caching: in-process LRU (256 entries, 6h TTL). Pass `force_refresh=True` on
 any method to bypass. Retries on transient 408/429/5xx (3 attempts with
@@ -113,6 +122,13 @@ class ApifyClient:
         "jobs",
     )
     COMPANY_POSTS_SORT_ORDERS = ("newest", "engagement")
+
+    # Kept well below what the actors accept. A request that times out is
+    # retried, and every retry starts another billed run.
+    MAX_SEARCH_POSTS = 200
+    MAX_COMPANY_POSTS = 200
+    MAX_PEOPLE = 100
+
     PEOPLE_SEARCH_SENIORITIES = (
         "",
         "Founder / Owner",
@@ -355,7 +371,10 @@ class ApifyClient:
 
         Returns a normalized dict with headline, summary (About), experience,
         education, skills, follower count, recommendations count, and optional
-        company metadata, recent posts, and verified work email.
+        company metadata, recent posts, and work email. `email_status` is
+        "verified", "risky" (catch-all domain, delivery unknown) or
+        "lookup_failed". Raises ApifyError when the actor has no profile to
+        return, so callers fall back to asking the user to paste.
         """
         cleaned = (profile_url or "").strip()
         if not cleaned:
@@ -379,6 +398,18 @@ class ApifyClient:
             raise ApifyError(
                 f"No profile data returned for {cleaned!r}. "
                 "Verify the profile is public and the URL or handle is valid."
+            )
+        # A missing or private profile comes back as a free row that carries only
+        # a status, not as an empty list.
+        status = items[0].get("_status")
+        if status and status != "scraped":
+            hint = (
+                "Temporary problem; try again later with force_refresh=True."
+                if status == "retry_later"
+                else "The profile is private, removed or unknown."
+            )
+            raise ApifyError(
+                f"No profile data returned for {cleaned!r} (status: {status}). {hint}"
             )
         return self._normalize_profile(items[0])
 
@@ -421,7 +452,7 @@ class ApifyClient:
         content_type: str = "",
         force_refresh: bool = False,
     ) -> list[dict[str, Any]]:
-        """Search public LinkedIn posts by keyword or topic phrase."""
+        """Search public LinkedIn posts by keyword (at most `MAX_SEARCH_POSTS`)."""
         cleaned = (query or "").strip()
         if not cleaned:
             raise ValueError("query must be a non-empty string")
@@ -445,10 +476,12 @@ class ApifyClient:
 
         payload: dict[str, Any] = {
             "query": cleaned,
-            "maxResults": min(max_results, 5000),
+            "maxResults": min(max_results, self.MAX_SEARCH_POSTS),
             "datePosted": date_posted,
             "sortBy": sort_by,
             "contentType": content_type,
+            # The actor defaults to true. No skill uses the commenters' data.
+            "includeComments": False,
         }
         rows = self._run_sync(
             self.POST_SEARCH_ACTOR, payload, force_refresh=force_refresh
@@ -465,7 +498,7 @@ class ApifyClient:
         include_company_profile: bool = True,
         force_refresh: bool = False,
     ) -> list[dict[str, Any]]:
-        """Fetch recent public posts from a LinkedIn company page URL or slug."""
+        """Fetch public posts from a company page (at most `MAX_COMPANY_POSTS`)."""
         cleaned = (company_url or "").strip()
         if not cleaned:
             raise ValueError("company_url must be a non-empty string")
@@ -479,7 +512,7 @@ class ApifyClient:
 
         payload: dict[str, Any] = {
             "companyUrls": [cleaned],
-            "maxPosts": min(max_posts, 1000),
+            "maxPosts": min(max_posts, self.MAX_COMPANY_POSTS),
             "postedSince": posted_since,
             "sortBy": sort_by,
             "includeCompanyProfile": bool(include_company_profile),
@@ -502,7 +535,7 @@ class ApifyClient:
         enrich_profiles: bool = False,
         force_refresh: bool = False,
     ) -> list[dict[str, Any]]:
-        """Search public LinkedIn profiles by role, seniority, industry, or keywords."""
+        """Search public profiles by role or keywords (at most `MAX_PEOPLE`)."""
         if max_results <= 0:
             raise ValueError("max_results must be greater than 0")
         if seniority not in self.PEOPLE_SEARCH_SENIORITIES:
@@ -512,7 +545,7 @@ class ApifyClient:
             )
 
         payload: dict[str, Any] = {
-            "maxResults": min(max_results, 1000),
+            "maxResults": min(max_results, self.MAX_PEOPLE),
             "enrichProfiles": bool(enrich_profiles),
         }
         filters = {

@@ -88,6 +88,35 @@ class ExtendedPublicReads(unittest.TestCase):
             with self.assertRaises(ApifyError):
                 self.client.fetch_profile("https://www.linkedin.com/in/missing")
 
+    def test_fetch_profile_leaves_paid_extras_off_by_default(self):
+        with patch.object(self.client, "_do_request",
+                          return_value=[{"_status": "scraped", "full_name": "Jane"}]) as req:
+            result = self.client.fetch_profile("janedoe")
+        payload = req.call_args.args[1]
+        for key in ("includeEmail", "includeCompany", "includePosts"):
+            self.assertIs(payload[key], False, key)
+        self.assertEqual(result["full_name"], "Jane")
+
+    def test_fetch_profile_rejects_status_only_rows(self):
+        for status, hint in (("not_found", "private"), ("retry_later", "force_refresh")):
+            with self.subTest(status=status):
+                client = ApifyClient(token="test-token")
+                row = {"_status": status, "source_url": "x"}
+                with patch.object(client, "_do_request", return_value=[row]):
+                    with self.assertRaisesRegex(ApifyError, f"{status}.*{hint}"):
+                        client.fetch_profile("https://www.linkedin.com/in/x")
+
+    def test_large_reads_are_clamped(self):
+        calls = (
+            (lambda: self.client.search_posts("ai", max_results=9999), "maxResults", 200),
+            (lambda: self.client.fetch_company_posts("acme", max_posts=9999), "maxPosts", 200),
+            (lambda: self.client.search_people(keywords="ai", max_results=9999), "maxResults", 100),
+        )
+        for call, key, cap in calls:
+            with patch.object(self.client, "_do_request", return_value=[]) as req:
+                call()
+            self.assertEqual(req.call_args.args[1][key], cap)
+
     def test_search_posts_payload_and_validation(self):
         rows = [{"postUrl": "https://www.linkedin.com/posts/1", "description": "Hello"}, "bad"]
         with patch.object(self.client, "_do_request", return_value=rows) as req:
@@ -108,6 +137,7 @@ class ExtendedPublicReads(unittest.TestCase):
                 "datePosted": "last-month",
                 "sortBy": "date",
                 "contentType": "documents",
+                "includeComments": False,
             },
         )
         self.assertEqual(len(out), 1)

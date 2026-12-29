@@ -30,7 +30,7 @@ bundle root is `${CLAUDE_PLUGIN_ROOT}`):
 
 ## Input
 
-**Profile URL or pasted text.** When `APIFY_TOKEN` is set (or the Apify MCP connector is configured, see `../../references/mcp-read-layer.md`), fetch a public profile URL with `lib.ApifyClient().fetch_profile(profile_url=<url>, include_full_profile=True)`. That returns the public headline, About (`summary`), Experience entries, Education, Skills, follower count, and recommendations count. Without a read backend, ask the user to copy and paste the profile sections.
+**Profile URL or pasted text.** When `APIFY_TOKEN` is set (or the Apify MCP connector is configured, see `../../references/mcp-read-layer.md`), fetch a public profile URL with `lib.ApifyClient().fetch_profile(profile_url=<url>, include_full_profile=True)`. That returns the public headline, About (`summary`), Experience entries, Education, Skills, follower count, and recommendations count. Without a read backend, or when the profile cannot be fetched, ask the user to copy and paste the profile sections. An empty field means the public page did not show it, not that the profile lacks it: ask before scoring that section.
 
 - Profile text or URL: headline, About, Experience entries, Skills, custom URL
 - The visual three (photo, banner, Featured): screenshots, or a sentence describing each (not included in the text read)
@@ -50,7 +50,7 @@ A structured audit + rewrite in this shape:
 
 ## Steps
 
-1. **Intake.** Collect profile state + goal. If only a URL arrived, ask for the pasted text first. Flag missing sections.
+1. **Intake.** Collect profile state + goal. If only a URL arrived, fetch it as described in Input, or ask for the pasted text when it cannot be read. Flag missing sections.
 2. **Score each of 9 sections** against the checklist (see references/).
 3. **Rewrite headline** using `[What You Do] | [Who You Help] [Achieve What Result]` — fit all 220 chars.
 4. **Rebuild About** with 7-step structure; verify first **265-275 chars** hook before "see more".

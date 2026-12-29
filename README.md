@@ -195,9 +195,9 @@ Built one? Open a PR that adds a single line here.
 
 ## Optional: read LinkedIn data with Apify
 
-Four of the skills (Comment Drafter, Reply Handler, Hook Extractor, Engagement Monitor) can read post bodies, comment threads, your own recent comments, and the people who liked or commented on any post. Without an Apify token they fall back to asking you to paste the relevant text. With one, they fetch automatically.
+Several skills can read public LinkedIn data: posts, comment threads, your own recent comments, the people who liked or commented on a post, profiles, company pages and people search. Without an Apify token they fall back to asking you to paste the relevant text. With one, they fetch automatically.
 
-[Apify](https://console.apify.com/sign-up) free tier ships with $5/month of credit, which goes a long way at $0.47-$6 per 1,000 results. The skills use eight no-cookies actors:
+[Apify](https://console.apify.com/sign-up) free tier ships with $5/month of credit. The skills use eight no-cookies actors, each with its own price:
 
 | Use case | Actor | Cost |
 |---|---|---|
@@ -205,10 +205,12 @@ Four of the skills (Comment Drafter, Reply Handler, Hook Extractor, Engagement M
 | Comments + replies on a post | `apimaestro/linkedin-post-comments-replies-engagements-scraper-no-cookies` | $5 / 1,000 |
 | Your own recent comments | `apimaestro/linkedin-profile-comments` | $5 / 1,000 |
 | Likers + commenters on any post | `scraping_solutions/linkedin-posts-engagers-likers-and-commenters-no-cookies` | $5 / 1,000 |
-| Public profile audit + optional company/email enrichment | `khadinakbar/linkedin-profile-email-scraper` | $0.015 / profile (+$0.06 verified email) |
-| Keyword / topic post search | `khadinakbar/linkedin-post-search-scraper` | $0.009 start + $0.47 / 1,000 posts |
-| Company page public posts | `khadinakbar/linkedin-company-posts-scraper` | $3.60 / 1,000 posts |
-| People search for target engagement lists | `khadinakbar/linkedin-people-search-scraper` | $6 / 1,000 profiles |
+| Public profile audit + optional company/email enrichment | `khadinakbar/linkedin-profile-email-scraper` | $0.015 / profile, or $0.06 instead when a work email is found; company details +$0.015 |
+| Keyword / topic post search | `khadinakbar/linkedin-post-search-scraper` | $0.009 / run + $0.47 / 1,000 posts |
+| Company page public posts | `khadinakbar/linkedin-company-posts-scraper` | $4 / 1,000 posts |
+| People search for target engagement lists | `khadinakbar/linkedin-people-search-scraper` | $6.50 / 1,000 profiles |
+
+The `khadinakbar/` prices are for the free Apify plan. On that plan one run returns at most 50 searched posts, 25 company posts or 10 people.
 
 Setup: drop `APIFY_TOKEN=apify_api_...` into your `.env`. The thin client at `lib/apify_client.py` exposes `fetch_post`, `fetch_post_comments`, `fetch_user_recent_comments`, `fetch_post_engagers`, `fetch_profile`, `search_posts`, `fetch_company_posts`, and `search_people`.
 

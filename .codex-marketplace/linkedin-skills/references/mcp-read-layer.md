@@ -151,13 +151,16 @@ than rounding up to one and billing a run.
 
 - Actor: `khadinakbar/linkedin-profile-email-scraper`
 - Input: `{"profileUrls": [url], "maxResults": 1, "includeEmail": false, "includeFullProfile": true, "includeCompany": false, "includePosts": false, "maxPostsPerProfile": 5}`
-- Set `includeEmail: true` only when the user explicitly asks for verified work email lookup.
+- Check `_status` first. Anything other than `scraped` (`not_found`, `retry_later`) is a row with no profile in it: say so and ask for a paste, do not score it.
+- Set `includeCompany: true` when company size or industry is needed.
+- Set `includeEmail: true` only when the user explicitly asks for work emails. `email_status` is `verified`, `risky` (catch-all mail server, delivery unknown) or `lookup_failed` (no email returned). A verified or risky address costs $0.06 instead of the $0.015 profile price.
 - Key fields: `full_name`, `headline`, `summary` (About), `location`, `profile_url`, `followers_count`, `connections_count`, `current_title`, `current_company_name`, `experience`, `education`, `skills`, `recommendations_count`, `email`, `email_status`, `company_size`, `company_industry`, `recent_posts`.
 
 ### Keyword / topic post search
 
 - Actor: `khadinakbar/linkedin-post-search-scraper`
-- Input: `{"query": topic, "maxResults": 20, "datePosted": "last-week", "sortBy": "relevance", "contentType": ""}`
+- Input: `{"query": topic, "maxResults": 20, "datePosted": "last-week", "sortBy": "relevance", "contentType": "", "includeComments": false}`
+- `includeComments` defaults to true in the actor. Keep it false: no skill here uses other people's comments from a search.
 - `datePosted` accepts `"any"`, `"last-hour"`, `"last-day"`, `"last-week"`, `"last-month"`, `"last-year"`. `sortBy` accepts `"relevance"` or `"date"`.
 - Key fields: `postUrl`, `postId`, `publishedAt`, `description`, `authorName`, `authorHeadline`, `authorUrl`, `likeCount`, `commentCount`, `shareCount`, `engagementCount`, `hashtags`.
 

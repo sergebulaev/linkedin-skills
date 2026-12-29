@@ -104,10 +104,12 @@ Actors used (all no-cookies, public, no LinkedIn login required):
 | Comments + replies on a post | `apimaestro/linkedin-post-comments-replies-engagements-scraper-no-cookies` | $5 / 1,000 |
 | Your own recent comments | `apimaestro/linkedin-profile-comments` | $5 / 1,000 |
 | Likers + commenters on any post | `scraping_solutions/linkedin-posts-engagers-likers-and-commenters-no-cookies` | $5 / 1,000 |
-| Public profile audit + optional company/email enrichment | `khadinakbar/linkedin-profile-email-scraper` | $0.015 / profile (+$0.06 verified email) |
-| Keyword / topic post search | `khadinakbar/linkedin-post-search-scraper` | $0.009 start + $0.47 / 1,000 posts |
-| Company page public posts | `khadinakbar/linkedin-company-posts-scraper` | $3.60 / 1,000 posts |
-| People search for target engagement lists | `khadinakbar/linkedin-people-search-scraper` | $6 / 1,000 profiles |
+| Public profile audit + optional company/email enrichment | `khadinakbar/linkedin-profile-email-scraper` | $0.015 / profile, or $0.06 instead when a work email is found; company details +$0.015 |
+| Keyword / topic post search | `khadinakbar/linkedin-post-search-scraper` | $0.009 / run + $0.47 / 1,000 posts |
+| Company page public posts | `khadinakbar/linkedin-company-posts-scraper` | $4 / 1,000 posts |
+| People search for target engagement lists | `khadinakbar/linkedin-people-search-scraper` | $6.50 / 1,000 profiles |
+
+The `khadinakbar/` prices are for the free Apify plan. On that plan one run returns at most 50 searched posts, 25 company posts or 10 people.
 
 ## How URLs map to URNs
 
