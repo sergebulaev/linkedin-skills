@@ -143,12 +143,56 @@ Tool `scraping_solutions--linkedin-posts-engagers-likers-and-comm-cf07`, input
 A budget of zero or less is not a small read, it is a mistake: refuse it rather
 than rounding up to one and billing a run.
 
+## SocialTap connector
+
+SocialTap is an optional second read backend. The Python client at
+`lib/socialtap_client.py` reads `SOCIALTAP_API_KEY` from the environment
+and calls the SocialTap REST API with an `x-api-key` header, same four
+methods (`fetch_post`, `fetch_post_comments`,
+`fetch_user_recent_comments`, `fetch_post_engagers`) and same record
+shapes as the Apify client. Apify stays the default: when both keys are
+set, the Apify client wins.
+
+On claude.ai, connect the SocialTap MCP connector
+(`https://socialtap.dev/mcp`, OAuth sign-in on claude.ai). It covers
+LinkedIn, Instagram, X, Facebook, TikTok, Threads and YouTube in one
+connection, so the sibling bundles can share it.
+
+The SocialTap read paths (all GET, one request per read, no actor run
+behind it):
+
+| Read | Endpoint |
+|---|---|
+| A post | `GET /v1/linkedin/post` |
+| Comments on a post | `GET /v1/linkedin/comments` |
+| A user's recent comments | `GET /v1/linkedin/profile_comments` |
+| Likers on a post | `GET /v1/linkedin/post_reactions` |
+| Commenters on a post | `GET /v1/linkedin/comments` |
+| Reshares on a post | `GET /v1/linkedin/post_reposts` |
+
+Two differences from the Apify records, documented rather than papered
+over:
+
+- The first page of comments is LinkedIn's top comments without replies,
+  so reply threads come from the second page on.
+- A user's recent comments carry the parent post and the exact time, but
+  not the comment's own URN.
+
+The record shapes the skills already read (pinned in
+`tests/test_response_shapes.py`) still apply: the post is flattened by
+the same normalizer as `ApifyClient._normalize_post`, and the comment
+rows keep `comment_id`, `text`, `author`, `stats`, and each comment's
+`replies` list. Failed calls are free: a private or deleted post comes
+back as `not_found` and is not billed.
+
 ## Precedence
 
 A skill that needs to read decides in this order:
 
 1. **`APIFY_TOKEN` set** → call `lib.ApifyClient` as before. It caches (256
    entries, 6h), normalizes, and costs one process.
+1b. **`SOCIALTAP_API_KEY` set** (and no `APIFY_TOKEN`) → call
+   `lib.SocialTapClient`; same method names, same record shapes.
 2. **Connector tools present** → call them and apply the mappings above. Say in
    one line which tool you used, so the user can see where a figure came from.
 3. **Neither** → ask the user to paste the post, thread or list. This is still a
