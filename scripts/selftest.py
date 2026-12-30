@@ -249,7 +249,7 @@ def phase_accounts(offline: bool) -> tuple[Phase, dict]:
 
 
 # ----------------------------------------------------------------- tests ----
-def phase_tests(root: pathlib.Path) -> Phase:
+def phase_tests(root: pathlib.Path, offline: bool = False) -> Phase:
     phase = Phase("Tests")
     if not (root / "tests").is_dir():
         phase.add(WARN, "suite", "no tests/ directory in this checkout")
@@ -272,6 +272,9 @@ def phase_tests(root: pathlib.Path) -> Phase:
                           ("check_no_secrets.py", "no tracked credentials")):
         path = root / "scripts" / script
         if not path.is_file():
+            continue
+        if offline and script == "check_actor_inputs.py":
+            phase.add(SKIP, label, "needs Apify's public schemas; skipped offline")
             continue
         run = subprocess.run([sys.executable, str(path)], cwd=root, capture_output=True, timeout=300,
                              **utf8_pipes())
@@ -489,7 +492,7 @@ def main() -> int:
     phases = [phase_install(root)]
     accounts, live = phase_accounts(args.offline)
     phases.append(accounts)
-    phases.append(phase_tests(root))
+    phases.append(phase_tests(root, args.offline))
     phases.append(phase_coverage(root, live))
     if args.live and not args.offline:
         phases.append(phase_live(live, args.yes))
