@@ -142,5 +142,40 @@ class ApiDetectorsAreNotCalled(unittest.TestCase):
         self.assertEqual(called, [])
 
 
+class ManualScoresWithAPipedDraft(unittest.TestCase):
+    """`--stdin --manual` is an example in the tool's own --help."""
+
+    DRAFT = "We timed every step of the deploy in March and wrote it down."
+
+    def run_main(self, terminal):
+        import os
+        from unittest import mock
+
+        def fake_open(path, *args, **kwargs):
+            self.assertIn(path, ("/dev/tty", "CONIN$"))
+            if terminal is None:
+                raise OSError("no terminal")
+            return io.StringIO(terminal)
+
+        out = io.StringIO()
+        argv = [str(TOOL), "--stdin", "--manual", "--demo"]
+        with mock.patch.object(sys, "argv", argv), \
+                mock.patch.object(sys, "stdin", io.StringIO(self.DRAFT)), \
+                mock.patch.object(tool, "open", fake_open, create=True), \
+                contextlib.redirect_stdout(out):
+            tool.main()
+        return out.getvalue()
+
+    def test_scores_are_read_from_the_terminal(self):
+        out = self.run_main("12\n34\n56\n")
+        for score in ("12.0", "34.0"):
+            self.assertRegex(out, rf"(?m)^  \S.*\s{score}$")
+
+    def test_without_a_terminal_the_report_still_prints(self):
+        out = self.run_main(None)
+        self.assertIn("Verdict:", out)
+        self.assertIn("no terminal", out)
+
+
 if __name__ == "__main__":
     unittest.main()
