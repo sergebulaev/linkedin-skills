@@ -153,6 +153,24 @@ class RubricNeedsYes(TempMemory):
             memory.approve(self.root, [pid], "yes")
         self.assertEqual(self.rubric_bytes(), before)
 
+    def test_two_amendments_to_one_rule_in_a_batch_write_nothing(self):
+        first = memory.approve(self.root, [self.propose_one()], "yes")[0]
+        one = memory.propose(self.root, "Never open with a question or a quote",
+                             "severe", "complaint", amends=first)
+        two = memory.propose(self.root, "Open with a number instead",
+                             "mild", "edit", amends=first)
+        before = self.rubric_bytes()
+        with self.assertRaises(KeyError):
+            memory.approve(self.root, [one, two], "yes")
+        self.assertEqual(self.rubric_bytes(), before)
+        self.assertEqual([p["id"] for p in memory.pending(self.root)], [one, two])
+
+    def test_the_same_proposal_twice_in_a_batch_is_approved_once(self):
+        pid = self.propose_one()
+        written = memory.approve(self.root, [pid, pid], "yes")
+        self.assertEqual(len(written), 1)
+        self.assertEqual([r["id"] for r in memory.rubric_rules(self.root)], written)
+
     def test_rejected_rules_are_kept_and_marked(self):
         pid = self.propose_one()
         memory.reject(self.root, [pid])

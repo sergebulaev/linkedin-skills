@@ -331,7 +331,7 @@ def approve(root: Path, ids: Iterable[str], author_reply: str) -> list[str]:
 
     An amendment (`amends: R-00N`) retires the rule it replaces, with the date,
     so the history stays readable."""
-    wanted = list(ids)
+    wanted = list(dict.fromkeys(ids))
     if not is_explicit_yes(author_reply, wanted):
         raise ValueError("rubric.md changes only on the author's explicit yes; "
                          f"got {author_reply!r}")
@@ -344,10 +344,17 @@ def approve(root: Path, ids: Iterable[str], author_reply: str) -> list[str]:
     rubric = _read(rpath, "# Rubric\n")
     # An amendment must point at a rule that is active now, or two rules on the
     # same point would end up active side by side. Checked before any write.
+    amended = set()
     for pid in wanted:
         old = by_id[pid].get("amends", "")
-        if old and not re.search(rf"^## {re.escape(old)} · active[ \t]*$", rubric, re.M):
+        if not old:
+            continue
+        if old in amended:
+            raise KeyError(f"{pid} amends {old}, which an earlier proposal in "
+                           "this batch already amends; approve one of them")
+        if not re.search(rf"^## {re.escape(old)} · active[ \t]*$", rubric, re.M):
             raise KeyError(f"{pid} amends {old}, which is not an active rule in rubric.md")
+        amended.add(old)
     written = []
     for pid in wanted:
         p = by_id[pid]
