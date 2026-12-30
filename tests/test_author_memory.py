@@ -395,6 +395,13 @@ class Grounding(unittest.TestCase):
         self.assertGreater(grounding.phrase_reuse("The build queue was the thing eating our afternoons.", said), 0.5)
         self.assertLess(grounding.phrase_reuse("Slow CI cost the team productivity.", said), 0.1)
 
+    def test_apostrophe_style_does_not_change_the_words(self):
+        said = "we don't ship on Fridays and that's final"
+        self.assertEqual(grounding.phrase_reuse(said.replace("'", "’"), said), 1.0)
+        hook = "We don't estimate tickets, and it's faster"
+        self.assertFalse(grounding.hooks_distinct([hook, hook.replace("'", "’")])[0])
+        self.assertEqual(grounding.overlap(hook, hook.replace("'", "’")), 1.0)
+
     def test_source_coverage(self):
         src = "First we tried caching. Then we split the suite. Finally we cut flaky tests."
         post = "We cut flaky tests first. Then we split the suite. I would do it again."

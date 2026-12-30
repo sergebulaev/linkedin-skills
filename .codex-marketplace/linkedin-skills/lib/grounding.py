@@ -84,8 +84,14 @@ def author_text_preserved(author_text: str, output: str) -> tuple[bool, list[str
 
 
 # ---------------------------------------------------------- hook ideas ---
+def _plain_words(text: str) -> list[str]:
+    """Lower-case words with one apostrophe: transcripts type "don't", drafts
+    often carry "don’t", and those are the same word."""
+    return [w.lower() for w in voice_stats.words(text.replace("’", "'").replace("‘", "'"))]
+
+
 def content_words(text: str) -> set[str]:
-    return {w.lower() for w in voice_stats.words(text) if len(w) > 3 and w.lower() not in _STOP}
+    return {w for w in _plain_words(text) if len(w) > 3 and w not in _STOP}
 
 
 def overlap(a: str, b: str) -> float:
@@ -102,7 +108,7 @@ def hooks_distinct(hooks: list[str], limit: float = 0.5) -> tuple[bool, float]:
 
 # ------------------------------------------------------- transcript use ---
 def ngrams(text: str, n: int) -> set[tuple]:
-    w = [x.lower() for x in voice_stats.words(text)]
+    w = _plain_words(text)
     return {tuple(w[i:i + n]) for i in range(len(w) - n + 1)}
 
 
