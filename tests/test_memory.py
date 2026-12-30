@@ -154,7 +154,10 @@ class KeptPrivate(unittest.TestCase):
     def test_yes_gate_is_strict(self):
         self.assertTrue(memory.is_explicit_yes("yes"))
         self.assertTrue(memory.is_explicit_yes("да, P-001", ids=["P-001"]))
-        for reply in ("looks good but", "maybe later", "", "yes to most"):
+        # The first answer learn-from-edits.md offers the author.
+        self.assertTrue(memory.is_explicit_yes("yes to all", ids=["P-001", "P-002"]))
+        for reply in ("looks good but", "maybe later", "", "yes to most",
+                      "yes to all but P-002", "no to all"):
             self.assertFalse(memory.is_explicit_yes(reply), reply)
 
 
