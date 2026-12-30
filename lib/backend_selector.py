@@ -385,11 +385,18 @@ def fetch_post(url: str, **kwargs: Any) -> Optional[dict]:
         **kwargs: Forwarded to `ApifyClient.fetch_post` (e.g. `force_refresh`).
 
     Returns:
-        Post payload dict on success, or None if `APIFY_TOKEN` is not set
-        or the Apify call errors. Callers should fall back to user-paste.
+        Post payload dict on success, or None if `APIFY_TOKEN` is not set,
+        `SOCIALTAP_API_KEY` is not set, or the Apify call errors. Callers
+        should fall back to user-paste.
     """
-    if not os.getenv("APIFY_TOKEN"):
-        return None
+    if not os.getenv("APIFY_TOKEN") and os.getenv("SOCIALTAP_API_KEY"):
+        # SocialTap is an optional second read backend; it works without a token
+        # but requires SOCIALTAP_API_KEY. Apify stays the default when APIFY_TOKEN
+        # is set.
+        from .socialtap_client import SocialTapClient
+
+        client = SocialTapClient()
+        return client.fetch_post(url, **kwargs)
     try:
         from .apify_client import ApifyClient, ApifyError
 

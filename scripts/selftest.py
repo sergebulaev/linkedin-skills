@@ -153,7 +153,7 @@ def probe(url, headers, timeout=30):
 
 def phase_accounts(offline: bool) -> tuple[Phase, dict]:
     phase = Phase("Accounts")
-    live = {"apify": False, "publora": False, "pixfaro": False}
+    live = {"apify": False, "publora": False, "pixfaro": False, "socialtap": False}
 
     sys.path.insert(0, str(ROOT))
     from lib._env import load_env
@@ -232,19 +232,32 @@ def phase_accounts(offline: bool) -> tuple[Phase, dict]:
             phase.add(SKIP, "Pixfaro", "no PIXFARO_TOKEN; image skills draft a prompt instead")
     elif offline:
         phase.add(PASS, "Pixfaro", "token present, not verified offline")
-    else:
-        status, r = probe("https://api.pixfaro.com/v1/key", {"Authorization": f"Bearer {pix}"})
-        if status == 200:
-            body = r.json()
-            k = body.get("key", {})
-            balance = body.get("balance")
-            detail = f"key '{k.get('name')}' ({k.get('scope')} scope)"
-            phase.add(PASS, "Pixfaro", detail + (f", ${balance} left" if balance is not None else ""))
-            live["pixfaro"] = True
-            if not body.get("email_verified", True):
-                phase.add(WARN, "  Pixfaro email", "unverified; generation stays blocked")
+            else:
+                status, r = probe("https://api.pixfaro.com/v1/key", {"Authorization": f"Bearer {pix}"})
+                if status == 200:
+                    body = r.json()
+                    k = body.get("key", {})
+                    balance = body.get("balance")
+                    detail = f"key '{k.get('name')}' ({k.get('scope')} scope)"
+                    phase.add(PASS, "Pixfaro", detail + (f", ${balance} left" if balance is not None else ""))
+                    live["pixfaro"] = True
+                    if not body.get("email_verified", True):
+                        phase.add(WARN, "  Pixfaro email", "unverified; generation stays blocked")
+                else:
+                    phase.add(FAIL, "Pixfaro", f"token rejected (HTTP {status}); keys are shown once")
+        # --- SocialTap: optional read backend.
+        social = os.getenv("SOCIALTAP_API_KEY")
+        if not social:
+            phase.add(SKIP, "SocialTap", "no SOCIALTAP_API_KEY; SocialTap reads fall back to Apify/manual")
+        elif offline:
+            phase.add(PASS, "SocialTap", f"key present ({len(social)} chars), not verified offline")
         else:
-            phase.add(FAIL, "Pixfaro", f"token rejected (HTTP {status}); keys are shown once")
+            status, _ = probe("https://socialtap.dev/v1/account", {"x-api-key": social})
+            if status == 200:
+                phase.add(PASS, "SocialTap", "key valid; GET /v1/account returns account data")
+                live["socialtap"] = True
+            else:
+                phase.add(FAIL, "SocialTap", f"key rejected (HTTP {status})")
     return phase, live
 
 
@@ -298,6 +311,13 @@ NEEDS = {
 }
 
 
+def _layer_live(layer: str, live: dict) -> bool:
+    """Apify and SocialTap are alternative read layers: either one counts."""
+    if layer in ("apify", "socialtap"):
+        return bool(live.get("apify") or live.get("socialtap"))
+    return bool(live.get(layer))
+
+
 def phase_coverage(root: pathlib.Path, live: dict) -> Phase:
     phase = Phase("What works right now")
     present = {d.name for d in (root / "skills").iterdir() if (d / "SKILL.md").is_file()}
@@ -310,10 +330,10 @@ def phase_coverage(root: pathlib.Path, live: dict) -> Phase:
         needed = NEEDS[skill]
         if not needed:
             standalone.append(skill)
-        elif all(live.get(layer) for layer in needed):
+        elif all(_layer_live(layer, live) for layer in needed):
             full.append(skill)
         else:
-            degraded.append((skill, [l for l in needed if not live.get(l)]))
+            degraded.append((skill, [l for l in needed if not _layer_live(l, live)]))
 
     phase.add(PASS, "no API needed", f"{len(standalone)}: " + ", ".join(s.split("-", 1)[1] for s in standalone))
     phase.add(PASS if full else SKIP, "fully automatic",

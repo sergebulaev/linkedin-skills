@@ -1,0 +1,68 @@
+[
+  {
+    "comment_id": "7321583293986988033",
+    "text": "some of us would like to callup copilot rather than having it pop up.  It is like a cowork…",
+    "posted_at": {
+      "timestamp": 1745601485727,
+      "date": "2025-04-25 19:18:05",
+      "relative": "72w"
+    },
+    "is_edited": false,
+    "is_pinned": false,
+    "comment_url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7320867198548279298?commentUrn=urn%3Al…",
+    "author": {
+      "name": "Jim Pazaris",
+      "headline": "Registered Professional Engineer",
+      "profile_id": "ACoAAAHLClwBEX8fbbD8B2Aab98xRCYDJ6ZI1ZQ",
+      "profile_url": "https://www.linkedin.com/in/jim-pazaris-6500a9a",
+      "profile_picture": "https://media.licdn.com/dms/image/v2/C4E03AQHh_fCbxadbaQ/profile-displayphoto-shrink_400_4…"
+    },
+    "stats": {
+      "total_reactions": 14,
+      "reactions": {
+        "like": 13,
+        "appreciation": 0,
+        "empathy": 1,
+        "interest": 0,
+        "praise": 0
+      },
+      "comments": 3
+    },
+    "replies": [
+      {
+        "comment_id": "7321586624318853120",
+        "text": "Jim Pazaris Clippy, redux...but, hopefully, more helpful, this time around (imho, the jury…",
+        "posted_at": {
+          "timestamp": 1745602279740,
+          "date": "2025-04-25 19:31:19",
+          "relative": "72w"
+        },
+        "is_edited": false,
+        "is_pinned": false,
+        "comment_url": "https://www.linkedin.com/feed/update/urn:li:ugcPost:7320867198548279298?commentUrn=urn%3Al…",
+        "author": {
+          "name": "Patrick Stevens",
+          "headline": "Sr. Cybersecurity Solutions Architect",
+          "profile_id": "ACoAAAA1U7kB_gqU6zdqTgw6zg1nA0izWd_l-3E",
+          "profile_url": "https://www.linkedin.com/in/patrickstevens",
+          "profile_picture": null
+        },
+        "stats": {
+          "total_reactions": 2,
+          "reactions": {
+            "like": 2,
+            "appreciation": 0,
+            "empathy": 0,
+            "interest": 0,
+            "praise": 0
+          },
+          "comments": 0
+        },
+        "post_input": "https://www.linkedin.com/posts/satyanadella_big-day-for-microsoft-365-copilot-im-really-ac…",
+        "totalComments": 488
+      }
+    ],
+    "post_input": "https://www.linkedin.com/posts/satyanadella_big-day-for-microsoft-365-copilot-im-really-ac…",
+    "totalComments": 488
+  }
+]

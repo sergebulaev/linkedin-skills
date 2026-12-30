@@ -208,6 +208,24 @@ Four of the skills (Comment Drafter, Reply Handler, Hook Extractor, Engagement M
 
 Setup: drop `APIFY_TOKEN=apify_api_...` into your `.env`. The thin client at `lib/apify_client.py` exposes `fetch_post`, `fetch_post_comments`, `fetch_user_recent_comments`, and `fetch_post_engagers`.
 
+### Optional: read LinkedIn data with SocialTap
+
+One key, one MCP connector (`https://socialtap.dev/mcp`, OAuth sign-in on claude.ai) for LinkedIn, Instagram, X, Facebook, TikTok, Threads and YouTube — so the sibling bundles could share one connector instead of a filtered URL each.
+
+When `SOCIALTAP_API_KEY` is set but `APIFY_TOKEN` is not, the SocialTap client takes over; when both keys are present, the Apify client wins (it's the default). Failed calls are free; a private or deleted post comes back as `not_found` and isn't billed.
+
+The SocialTap read shapes match the four reads pinned in `tests/test_response_shapes.py` (text, author, urn, shareUrn, stats, etc.). The library re-exports `SocialTapClient` with the same method names (`fetch_post`, `fetch_post_comments`, `fetch_user_recent_comments`, `fetch_post_engagers`).
+
+On claude.ai, use the SocialTap MCP connector instead of a token:
+
+```
+https://socialtap.dev/mcp
+```
+
+Sign in with OAuth on first use; no key on disk. The SocialTap connector exposes all platforms (LinkedIn, Instagram, X, Facebook, TikTok, Threads, YouTube) in one connection.
+
+## What you can do
+
 **On claude.ai, use the Apify MCP connector instead of a token.** The Python client reads
 `APIFY_TOKEN` from the environment and runs a process, and claude.ai gives a skill neither.
 Apify now publishes an MCP server, so the reads work there too. Add this as a custom

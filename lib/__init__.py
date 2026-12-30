@@ -39,6 +39,8 @@ _LAZY_CLIENTS = {
     "PubloraError": "publora_client",
     "ApifyClient": "apify_client",
     "ApifyError": "apify_client",
+    "SocialTapClient": "socialtap_client",
+    "SocialTapError": "socialtap_client",
     "PixfaroClient": "pixfaro_client",
     "PixfaroError": "pixfaro_client",
 }
@@ -61,6 +63,8 @@ __all__ = [
     "PubloraError",
     "ApifyClient",
     "ApifyError",
+    "SocialTapClient",
+    "SocialTapError",
     "PixfaroClient",
     "PixfaroError",
     "render_approval_card",

@@ -63,7 +63,7 @@ class Report:
 
 def mask(value: str) -> str:
     """Show a credential's shape without revealing it: prefix + length only."""
-    for prefix in ("apify_api_", "pf_live_", "sk_", "linkedin-"):
+    for prefix in ("apify_api_", "pf_live_", "sk_", "linkedin-", "socialtap_"):
         if value.startswith(prefix):
             return f"{prefix}... ({len(value)} chars)"
     return f"set ({len(value)} chars)"
@@ -147,6 +147,40 @@ def check_apify(report: Report, offline: bool) -> None:
             report.add(BAD, "  live check", f"unexpected HTTP {r.status_code}")
     except Exception as exc:  # network, DNS, TLS
         report.add(WARN, "  live check", f"could not reach Apify ({type(exc).__name__}); token itself may still be fine")
+
+
+def check_socialtap(report: Report, offline: bool) -> None:
+    key = os.getenv("SOCIALTAP_API_KEY")
+    if not key:
+        report.add(OFF, "SOCIALTAP_API_KEY", "not set; reading skills will ask you to paste text")
+        return
+
+    report.add(OK, "SOCIALTAP_API_KEY", mask(key))
+    if not key.startswith("socialtap_"):
+        report.add(WARN, "  key format", "expected a socialtap_ prefix; check for a truncated paste")
+    if offline:
+        return
+
+    try:
+        import requests
+
+        # GET /v1/account is free and validates the key without doing work.
+        r = requests.get(
+            "https://socialtap.dev/v1/account",
+            headers={"x-api-key": key},
+            timeout=30,
+        )
+        if r.status_code == 200:
+            payload = r.json() if r.content else {}
+            account = payload.get("data") or payload if isinstance(payload, dict) else {}
+            name = account.get("name") or account.get("username") or account.get("email") or "?"
+            report.add(OK, "  live check", f"key valid; account {name}")
+        elif r.status_code in (401, 403):
+            report.add(BAD, "  live check", f"HTTP {r.status_code}: key rejected. Regenerate at socialtap.dev/dashboard")
+        else:
+            report.add(BAD, "  live check", f"unexpected HTTP {r.status_code}")
+    except Exception as exc:  # network, DNS, TLS
+        report.add(WARN, "  live check", f"could not reach SocialTap ({type(exc).__name__}); key itself may still be fine")
 
 
 def check_publora(report: Report, offline: bool) -> None:
@@ -294,12 +328,20 @@ def check_backends(report: Report) -> None:
         "diy": "hands drafts to your LINKEDIN_SKILLS_CUSTOM_POSTER command",
         "manual": "drafts only, you copy-paste into LinkedIn",
     }
-    report.add(OK, "publish backend", f"{publish} ({explain.get(publish, '')})")
     report.add(
         OK,
-        "reading backend",
-        "apify (auto-fetch)" if os.getenv("APIFY_TOKEN") else "manual (you paste post text)",
+        "publish backend", f"{publish} ({explain.get(publish, '')})",
     )
+    if os.getenv("APIFY_TOKEN"):
+        report.add(OK, "reading backend", "apify (auto-fetch)")
+    elif os.getenv("SOCIALTAP_API_KEY"):
+        report.add(OK, "reading backend", "socialtap (auto-fetch)")
+    else:
+        report.add(
+            OK,
+            "reading backend",
+            "manual (you paste post text)",
+        )
     report.add(
         OK,
         "image backend",
@@ -351,6 +393,7 @@ def main() -> int:
         lambda: check_apify(report, args.offline),
         lambda: check_publora(report, args.offline),
         lambda: check_pixfaro(report, args.offline),
+        lambda: check_socialtap(report, args.offline),
     )
     run("Effective behaviour", lambda: check_backends(report))
 
