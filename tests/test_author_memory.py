@@ -262,6 +262,24 @@ class VoiceStats(unittest.TestCase):
             self.assertEqual(one, two)
             self.assertEqual(json.loads(one)["gold_posts"], 3)
 
+    def test_cli_reports_unreadable_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "ok.md").write_text("A post.", encoding="utf-8")
+            (root / "invalid.md").write_bytes(b"\xff")
+            cmd = [sys.executable, str(ROOT / "scripts" / "voice_stats.py"), "--json"]
+            for path in ("missing.md", "invalid.md"):
+                for flag, args in (("--draft", ["--draft", path]),
+                                   ("--gold", ["--draft", "ok.md", "--gold", "ok.md", path])):
+                    with self.subTest(flag=flag, path=path):
+                        run = subprocess.run(cmd + args, cwd=tmp, capture_output=True, encoding="utf-8")
+                        self.assertEqual(run.returncode, 1)
+                        self.assertEqual(run.stdout, "")
+                        self.assertTrue(run.stderr.startswith(f"{flag} {path}: "), run.stderr)
+                        self.assertNotIn("Traceback", run.stderr)
+                        if path == "invalid.md":
+                            self.assertIn("UTF-8", run.stderr)
+
 
 def verdict(severe=0, mild=0):
     issues = [{"rule": "R-001", "severity": "severe", "quote": "q", "fix": "f"}] * severe + \
